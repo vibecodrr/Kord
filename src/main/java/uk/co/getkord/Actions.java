@@ -70,8 +70,9 @@ final class Actions implements Listener {
                 if (reach != null) limit = Math.max(limit, reach.maxReach() + plugin.rules().combatMargin() + .2);
             }
         }
+        limit += plugin.reachPadding(p);
         if (distance > limit) return tooFar(p, "Reach", distance, limit);
-        if ((attack || plugin.rules().sight()) && distance > 1.25 && Geometry.behind(eye, box))
+        if ((attack || plugin.rules().sight()) && plugin.checkFacing(p) && distance > 1.25 && Geometry.behind(eye, box))
             return plugin.block(p, attack ? "BackHit" : "Freecam", "target behind player");
         if (plugin.rules().sight() && distance > .25 && !Geometry.visible(eye, box, null, false))
             return plugin.block(p, "WallInteract", "entity behind collision shape");
@@ -87,7 +88,7 @@ final class Actions implements Listener {
         Location eye = p.getEyeLocation();
         BoundingBox box = Geometry.box(block);
         double distance = Geometry.distance(eye.toVector(), box);
-        double limit = Geometry.range(p, false, plugin.rules().blockMargin());
+        double limit = Geometry.range(p, false, plugin.rules().blockMargin()) + plugin.reachPadding(p);
         if (block.getWorld() != p.getWorld() || distance > limit)
             return tooFar(p, "BlockReach", distance, limit);
         // During BlockPlaceEvent the new block is already in the world. Test the
@@ -117,7 +118,7 @@ final class Actions implements Listener {
                 || event.getClickedBlock() == null || Kord.exempt(p)) return;
         Block target = event.getClickedBlock();
         if (blockDenied(p, target, null)) event.setCancelled(true);
-        else if (plugin.rules().sight() && Geometry.behind(p.getEyeLocation(), Geometry.box(target))
+        else if (plugin.rules().sight() && plugin.checkFacing(p) && Geometry.behind(p.getEyeLocation(), Geometry.box(target))
                 && plugin.block(p, "Freecam", "clicked a block behind player")) event.setCancelled(true);
     }
 
@@ -160,7 +161,8 @@ final class Actions implements Listener {
         Block block = event.getBlock();
         if (blockDenied(p, block, null)) event.setCancelled(true);
         else if (plugin.rules().fastBreak() && mine != null && mine.matches(block)
-                && mine.premature(plugin.tick(), block.getBreakSpeed(p))
+                && mine.premature(plugin.tick() + (s.bedrock() ? plugin.rules().bedrock().mining() : 0),
+                        block.getBreakSpeed(p))
                 && plugin.block(p, "FastBreak", "insufficient mining time")) event.setCancelled(true);
     }
 

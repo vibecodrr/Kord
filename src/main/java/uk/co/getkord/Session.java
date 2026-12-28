@@ -18,6 +18,9 @@ final class Session {
     Location ground;
     Motion motion = new Motion();
     Mine mine;
+    Bedrock.Bridge bridge;
+    boolean bedrock() { return bridge != null; }
+    String edition() { return bedrock() ? "Bedrock (" + bridge.name() + ")" : "Java"; }
     boolean muted;
     int flags;
     private UUID firstTarget, secondTarget;

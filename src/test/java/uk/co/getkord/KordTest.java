@@ -228,7 +228,7 @@ class KordTest {
 
     @Test void challengeWindowExpiresAndMonitorDoesNotRestrict() throws Exception {
         set("bots.challenge-at", 2);
-        var gate = new JoinChallenges();
+        var gate = new JoinChallenges(plugin);
         gate.join(player, 1, plugin.rules());
         gate.join(player, 201, plugin.rules());
         assertFalse(gate.pending(player.getUniqueId()));
@@ -257,6 +257,86 @@ class KordTest {
         world.wall = false;
         observer.tick(online, plugin.rules(), 8);
         assertTrue(player.canSee(distant));
+    }
+
+    private static final class TestBridge implements Bedrock.Bridge {
+        UUID account;
+        Runnable chooseCorrect;
+        public String name() { return "Test bridge"; }
+        public boolean identifies(UUID id) { return id.equals(account); }
+        public boolean show(UUID id, String word, java.util.List<String> options,
+                            java.util.function.Consumer<String> response) {
+            assertEquals(account, id);
+            assertTrue(options.contains(word));
+            chooseCorrect = () -> response.accept(word);
+            return true;
+        }
+    }
+
+    @Test void bedrockFormAnswersAndStaleResponses() throws Exception {
+        set("bots.challenge-at", 1);
+        var bridge = new TestBridge();
+        bridge.account = player.getUniqueId();
+        var clients = new Bedrock(java.util.List.of(bridge));
+        assertNull(clients.identify(UUID.randomUUID()));
+        plugin.session(player).bridge = clients.identify(player.getUniqueId());
+        var gate = new JoinChallenges(plugin);
+        gate.join(player, 0, plugin.rules());
+        server.getScheduler().performTicks(16);
+        assertNotNull(bridge.chooseCorrect);
+        Runnable stale = bridge.chooseCorrect;
+        gate.leave(player.getUniqueId());
+        gate.join(player, 16, plugin.rules());
+        stale.run();
+        server.getScheduler().performTicks(16);
+        assertTrue(gate.pending(player.getUniqueId()));
+        bridge.chooseCorrect.run();
+        server.getScheduler().performTicks(2);
+        assertFalse(gate.pending(player.getUniqueId()));
+    }
+
+    @Test void translatedPlayersKeepDistanceAndWallChecks() {
+        var s = plugin.session(player);
+        assertEquals("Java", s.edition());
+        assertTrue(plugin.checkFacing(player));
+        assertEquals(0, plugin.reachPadding(player));
+        s.bridge = new TestBridge();
+        assertTrue(s.bedrock());
+        assertFalse(plugin.checkFacing(player));
+        assertEquals(.2, plugin.reachPadding(player));
+        var target = server.addPlayer("Java");
+        target.setLocation(new Location(world, .5, 70, 3));
+        var open = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(open);
+        assertFalse(open.isCancelled());
+        world.wall = true;
+        var wall = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(wall);
+        assertTrue(wall.isCancelled());
+        world.wall = false;
+        target.setLocation(new Location(world, .5, 70, 8));
+        var distant = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(distant);
+        assertTrue(distant.isCancelled());
+        var remoteBlock = new BlockBreakEvent(world.getBlockAt(1, 71, 12), player);
+        server.getPluginManager().callEvent(remoteBlock);
+        assertTrue(remoteBlock.isCancelled());
+    }
+
+    @Test void bedrockMotionAllowanceIsBoundedAndDoesNotAlterJava() {
+        server.getScheduler().performTicks(40);
+        var from = player.getLocation();
+        var event = new PlayerMoveEvent(player, from, from.clone().add(1.72, 0, 0));
+        server.getPluginManager().callEvent(event);
+        assertTrue(event.isCancelled());
+        plugin.session(player).bridge = new TestBridge();
+        plugin.session(player).resetMotion(0);
+        var translated = new PlayerMoveEvent(player, from, from.clone().add(1.72, 0, 0));
+        server.getPluginManager().callEvent(translated);
+        assertFalse(translated.isCancelled());
+        var excessive = new PlayerMoveEvent(player, from, from.clone().add(4, 0, 0));
+        server.getPluginManager().callEvent(excessive);
+        assertTrue(excessive.isCancelled());
     }
 
     @Test void scheduledTasksRun() {

@@ -41,6 +41,11 @@ jobs:
           git diff --exit-code -- site/public/island.svg
           cd site/public/downloads
           sha256sum --check Kord-0.1.0.jar.sha256
+      - name: Check Geyser and Floodgate forms against the pinned distributions
+        run: |
+          node site/public/downloads/kord-crossplay.mjs --local
+          javac -proc:none -cp target/classes -d target/bridge-test tools/BridgeCheck.java
+          java -cp target/classes:target/bridge-test uk.co.getkord.BridgeCheck Kord-Crossplay-0.1.0/plugins/Geyser-Spigot.jar Kord-Crossplay-0.1.0/plugins/floodgate-spigot.jar
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Kord

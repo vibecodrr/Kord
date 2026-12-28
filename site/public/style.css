@@ -67,6 +67,7 @@ samp{display:block;padding:20px;font-size:14px;color:#cbd9e7}
 samp b{color:var(--mint)}
 .setup,.faq{display:grid;grid-template-columns:38% 1fr;gap:10%}
 .setup p,.answers p{font-size:17px;line-height:1.65}
+.accent{color:var(--mint);text-decoration:underline;text-underline-offset:3px}
 .setup .button{margin-top:29px}
 .digest{display:block;font-size:14px;color:#aabacb;text-decoration:underline;text-underline-offset:4px;margin-top:14px;width:fit-content}
 ol{list-style:none;margin:5px 0 0;padding:0;counter-reset:setup}

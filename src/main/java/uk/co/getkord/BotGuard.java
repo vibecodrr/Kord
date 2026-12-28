@@ -27,10 +27,14 @@ final class BotGuard {
         this.rules = rules;
     }
 
-    synchronized Verdict login(InetAddress address, long now) {
+    Verdict login(InetAddress address, long now) {
+        return login(address, null, now);
+    }
+
+    synchronized Verdict login(InetAddress address, UUID bridgeAccount, long now) {
         if (!rules.bots()) return Verdict.ALLOW;
         networks.expire(now - 30000);
-        var bucket = networks.get(Network.of(address), now, Budget::new);
+        var bucket = networks.get(Network.of(address, bridgeAccount), now, Budget::new);
         // An address already over its share cannot drain the entire server's credit.
         if (!bucket.take(now, 1, rules.address(), rules.address() / 10000.0)) {
             loginFlags++;
@@ -84,11 +88,13 @@ final class BotGuard {
     synchronized long chatFlags() { return chatFlags; }
     synchronized int networkCount() { return networks.entries.size(); }
 
-    private record Network(boolean v6, long value) {
-        static Network of(InetAddress address) {
+    private record Network(boolean v6, long value, UUID account) {
+        static Network of(InetAddress address, UUID bridgeAccount) {
+            // A co-located bridge may present all Bedrock sessions as localhost.
+            if (address.isLoopbackAddress() && bridgeAccount != null) return new Network(false, 0, bridgeAccount);
             var bytes = ByteBuffer.wrap(address.getAddress());
-            return bytes.remaining() == 16 ? new Network(true, bytes.getLong())
-                    : new Network(false, bytes.getInt());
+            return bytes.remaining() == 16 ? new Network(true, bytes.getLong(), null)
+                    : new Network(false, bytes.getInt(), null);
         }
     }
     private static final class Sender {

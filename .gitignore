@@ -1,4 +1,6 @@
 target/
+Kord-Crossplay-*/
+key.pem
 .idea/
 .vscode/
 *.iml

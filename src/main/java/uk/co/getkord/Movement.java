@@ -59,6 +59,7 @@ final class Movement implements Listener {
         double horizontal = Math.hypot(dx, dz);
         double speed = Geometry.attribute(p, Attribute.MOVEMENT_SPEED, .1);
         double allowance = plugin.rules().horizontal() * Math.max(1, speed / .13);
+        if (s.bedrock()) allowance *= plugin.rules().bedrock().speed();
         Material floor = from.clone().subtract(0, .18, 0).getBlock().getType();
         if (dy > 1.5 && !special(floor) && !special(from.getBlock().getType())) {
             double limit = Math.max(riseLimit(p), Geometry.attribute(p, Attribute.STEP_HEIGHT, .6) + .35);
@@ -160,15 +161,18 @@ final class Movement implements Listener {
             s.resetMotion(tick + 5);
             return;
         }
+        int hover = plugin.rules().hoverTicks() + (s.bedrock() ? plugin.rules().bedrock().hover() : 0);
         var fault = s.motion.observe(here.getY(), grounded, floor == Material.WATER,
-                grounded ? 0 : riseLimit(p), plugin.rules().hoverTicks());
+                grounded ? 0 : riseLimit(p), hover);
         if (grounded) {
             s.ground = here;
             return;
         }
         if (plugin.rules().protectFalls() && s.motion.descent() > 3.5 && p.getFallDistance() < .1f) {
             // Only restore the observed distance. Vanilla handles landing, gear and damage.
-            if (plugin.block(p, "NoFall", "fall distance reset in air"))
+            if (s.bedrock() && !plugin.rules().bedrock().restoreFalls())
+                plugin.note(p, "NoFall", "translated fall distance reset in air", "review");
+            else if (plugin.block(p, "NoFall", "fall distance reset in air"))
                 p.setFallDistance((float) s.motion.descent());
         }
         if (fault == Motion.Fault.NONE) return;

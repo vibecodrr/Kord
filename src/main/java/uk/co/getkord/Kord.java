@@ -36,7 +36,8 @@ public class Kord extends JavaPlugin implements Listener {
     private final Map<UUID, Session> sessions = new HashMap<>();
     private final Concealment concealment = new Concealment(this);
     private final Movement movement = new Movement(this);
-    private final JoinChallenges challenges = new JoinChallenges();
+    private final JoinChallenges challenges = new JoinChallenges(this);
+    private volatile Bedrock crossplay = new Bedrock(List.of());
     private long tick, total, lastJoins, lastMessages;
 
     @Override public void onEnable() {
@@ -47,6 +48,12 @@ public class Kord extends JavaPlugin implements Listener {
             throw new IllegalStateException("Invalid Kord configuration", e);
         }
         var manager = getServer().getPluginManager();
+        crossplay = Bedrock.discover(name -> {
+            var plugin = manager.getPlugin(name);
+            return plugin != null && plugin.isEnabled() ? plugin.getClass().getClassLoader() : null;
+        }, getLogger()::warning);
+        for (Player p : Bukkit.getOnlinePlayers()) session(p).bridge = crossplay.identify(p.getUniqueId());
+        getLogger().info(crossplay.status());
         manager.registerEvents(this, this);
         manager.registerEvents(movement, this);
         manager.registerEvents(challenges, this);
@@ -103,6 +110,8 @@ public class Kord extends JavaPlugin implements Listener {
     long tick() { return tick; }
     private String mode() { return rules().enforce() ? "enforce" : "monitor"; }
     Session session(Player p) { return sessions.computeIfAbsent(p.getUniqueId(), id -> new Session()); }
+    double reachPadding(Player p) { return session(p).bedrock() ? rules().bedrock().reach() : 0; }
+    boolean checkFacing(Player p) { return !session(p).bedrock() || rules().bedrock().facing(); }
     static boolean exempt(Player p) {
         return p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR
                 || p.hasPermission("kord.bypass");
@@ -136,7 +145,10 @@ public class Kord extends JavaPlugin implements Listener {
     public void onLogin(AsyncPlayerPreLoginEvent event) {
         if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return;
         Policy active = policy;
-        var decision = active.guard.login(event.getAddress(), millis());
+        var address = event.getAddress();
+        UUID localBridge = active.settings.bots() && address.isLoopbackAddress()
+                && crossplay.identify(event.getUniqueId()) != null ? event.getUniqueId() : null;
+        var decision = active.guard.login(address, localBridge, millis());
         if (decision != BotGuard.Verdict.ALLOW && active.settings.enforce()) {
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
                     Component.text("Kord • Too many connections. Please try again in a few seconds."));
@@ -165,8 +177,11 @@ public class Kord extends JavaPlugin implements Listener {
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent event) {
-        session(event.getPlayer()).resetMotion(tick + 30);
-        challenges.join(event.getPlayer(), tick, rules());
+        Player p = event.getPlayer();
+        Session s = session(p);
+        s.bridge = crossplay.identify(p.getUniqueId());
+        s.resetMotion(tick + 30);
+        challenges.join(p, tick, rules());
     }
     @EventHandler public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
@@ -189,6 +204,8 @@ public class Kord extends JavaPlugin implements Listener {
                 send(who, policy.guard.loginFlags() + " login flags • " + policy.guard.chatFlags()
                         + " chat flags since configuration load");
                 send(who, challenges.summary());
+                long count = sessions.values().stream().filter(Session::bedrock).count();
+                send(who, crossplay.status() + " • " + count + " Bedrock, " + (sessions.size() - count) + " Java");
             }
             case "alerts" -> {
                 if (who instanceof Player p) {
@@ -203,7 +220,7 @@ public class Kord extends JavaPlugin implements Listener {
                     send(who, "Use /kord inspect <online player>.");
                 } else {
                     Session s = session(p);
-                    send(who, p.getName() + " • " + p.getPing() + " ms • " + s.flags + " gameplay flags");
+                    send(who, p.getName() + " • " + s.edition() + " • " + p.getPing() + " ms • " + s.flags + " gameplay flags");
                     for (var note : s.notes()) send(who, (tick - note.tick()) / 20 + "s ago • " + note.text());
                 }
             }

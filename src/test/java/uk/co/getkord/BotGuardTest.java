@@ -38,6 +38,22 @@ class BotGuardTest {
         assertEquals(ALLOW, guard.login(InetAddress.getByName("2001:db8:2::5"), 3));
     }
 
+    @Test void loopbackBridgeUsesSeparateAccountsButRetainsGlobalLimit() throws Exception {
+        config.set("bots.logins-per-address", 1);
+        config.set("bots.logins-global", 3);
+        var local = InetAddress.getLoopbackAddress();
+        var remote = InetAddress.getByName("192.0.2.3");
+        var one = UUID.randomUUID();
+        var two = UUID.randomUUID();
+        var guard = guard();
+        assertEquals(ALLOW, guard.login(local, one, 0));
+        assertEquals(ADDRESS, guard.login(local, one, 0));
+        assertEquals(ALLOW, guard.login(local, two, 0));
+        assertEquals(ALLOW, guard.login(remote, one, 0));
+        assertEquals(ADDRESS, guard.login(remote, two, 0));
+        assertEquals(SERVER, guard.login(local, UUID.randomUUID(), 0));
+    }
+
     @Test void distributedBurstAndBoundedState() throws Exception {
         config.set("bots.logins-global", 3);
         BotGuard guard = guard();

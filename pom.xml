@@ -6,7 +6,7 @@
   <artifactId>kord</artifactId>
   <version>0.1.0</version>
   <name>Kord</name>
-  <url>https://getkord.co.uk</url>
+  <url>https://www.getkord.co.uk</url>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -88,6 +88,10 @@
       <plugin>
         <artifactId>maven-jar-plugin</artifactId>
         <version>3.4.2</version>
+        <configuration>
+          <!-- Generated pom.properties uses the host platform's line endings. -->
+          <archive><addMavenDescriptor>false</addMavenDescriptor></archive>
+        </configuration>
       </plugin>
     </plugins>
   </build>

@@ -1,6 +1,18 @@
 # Switch to monitor to record findings without blocking, hiding or rejecting.
 mode: enforce
 
+# Applied only to UUIDs identified by the Floodgate or Geyser server API.
+bedrock:
+  native-forms: true
+  horizontal-multiplier: 1.12
+  extra-hover-ticks: 5
+  extra-reach: 0.20
+  extra-mining-ticks: 3
+  # Touch players can interact off-centre. Reach and wall checks stay on.
+  check-facing: false
+  # Observe mid-air resets without adjusting translated fall distance.
+  restore-falls: false
+
 # All time limits below are server ticks unless stated otherwise.
 movement:
   enabled: true

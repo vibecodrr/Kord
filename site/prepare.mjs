@@ -15,4 +15,6 @@ writeFileSync(path + '.sha256', line);
 copyFileSync(path, join(target, filename));
 copyFileSync(path + '.sha256', join(target, filename + '.sha256'));
 copyFileSync(join(root,'src','main','resources','config.yml'), join(target,'config.yml'));
+const setup = readFileSync(join(root,'tools','prepare-crossplay.mjs'),'utf8');
+writeFileSync(join(target,'kord-crossplay.mjs'),setup.replace('KORD_BUILD_SHA256',hash));
 console.log(line.trim());

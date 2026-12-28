@@ -42,22 +42,23 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
-const copy = document.querySelector('[data-copy]');
 const notice = document.querySelector('#notice');
-let timeout;
-copy.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(copy.dataset.copy);
-    notice.textContent = 'Command copied';
-    copy.querySelector('use').setAttribute('href', '#tick');
-  } catch {
-    const selection = window.getSelection();
-    selection.selectAllChildren(copy.querySelector('code'));
-    notice.textContent = 'Command selected. Copy it to your clipboard.';
-  }
-  clearTimeout(timeout);
-  timeout = setTimeout(() => {
-    notice.textContent = '';
-    copy.querySelector('use').setAttribute('href', '#copy');
-  }, 2400);
+document.querySelectorAll('[data-copy]').forEach(copy => {
+  let timeout;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.copy);
+      notice.textContent = 'Command copied';
+      copy.querySelector('use').setAttribute('href', '#tick');
+    } catch {
+      const selection = window.getSelection();
+      selection.selectAllChildren(copy.querySelector('code'));
+      notice.textContent = 'Command selected. Copy it to your clipboard.';
+    }
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      notice.textContent = '';
+      copy.querySelector('use').setAttribute('href', '#copy');
+    }, 2400);
+  });
 });

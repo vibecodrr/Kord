@@ -1,8 +1,8 @@
 # Kord
 
-A server-side anti-cheat for Minecraft Java servers running Paper. Kord checks actions as players perform them. Staff can inspect recent evidence and switch to monitoring before changing enforcement settings.
+Server-side anti-cheat for Java and Bedrock crossplay on Paper. Kord checks actions as players perform them. Staff can inspect recent evidence and switch to monitoring before changing enforcement settings.
 
-[Website](https://getkord.co.uk) · [Download Kord 0.1.0](https://getkord.co.uk/downloads/Kord-0.1.0.jar) · [SHA-256](https://getkord.co.uk/downloads/Kord-0.1.0.jar.sha256) · [Default settings](src/main/resources/config.yml)
+[Website](https://www.getkord.co.uk) · [Download Kord 0.1.0](https://www.getkord.co.uk/downloads/Kord-0.1.0.jar) · [SHA-256](https://www.getkord.co.uk/downloads/Kord-0.1.0.jar.sha256) · [Default settings](src/main/resources/config.yml)
 
 **Early access.** The automated suite runs against the Paper 1.21.11 and 26.3 APIs with MockBukkit. Live multiplayer behaviour, performance under load and third-party plugin compatibility still need field testing. A server cannot see every client modification. Treat flags as evidence for review.
 
@@ -13,12 +13,18 @@ A server-side anti-cheat for Minecraft Java servers running Paper. Kord checks a
 | Paper 1.21.11 | Java 21 |
 | Paper 26.3 | Java 25 |
 
-Use standard Paper. Kord uses the main server thread for world access. Folia, Bedrock bridges and other server platforms are outside the tested matrix. See the [Paper runtime table](https://docs.papermc.io/paper/getting-started/).
+Use standard Paper. Bedrock players connect through Geyser. Kord uses the main server thread for world access. Native Bedrock Dedicated Server and Folia are outside the supported architecture. See the [Paper runtime table](https://docs.papermc.io/paper/getting-started/).
 
 1. Start on a staging server. Stop it, copy `Kord-0.1.0.jar` to `plugins/` and start the server.
 2. Run `/kord status` as an operator. The default mode is `enforce`. To observe traffic without intervention, set `mode: monitor` in `plugins/Kord/config.yml` and run `/kord reload`. To start in monitor mode immediately, put the edited [config](src/main/resources/config.yml) there before the first launch.
 3. Review the [staging checklist](docs/validation.md) with your normal movement plugins, proxy and gameplay rules. Retest after server upgrades.
 4. To remove Kord, stop the server, remove the JAR and start again. Kord leaves its config in place.
+
+## Java and Bedrock crossplay
+
+For a new single-server installation, [download the setup script](https://www.getkord.co.uk/downloads/kord-crossplay.mjs) and run `node kord-crossplay.mjs` with Node 22+. It prepares a new folder containing Kord, Geyser-Spigot, Floodgate and ViaVersion with verified SHA-256 hashes. It leaves existing servers untouched. [Crossplay setup and proxy configuration](docs/crossplay.md) cover the remaining server settings.
+
+On an existing Geyser server, add Kord and confirm the bridge with `/kord status`. Use `/kord inspect <player>` to check the edition. Java-only servers can still use Kord on its own.
 
 ## Coverage
 
@@ -29,6 +35,7 @@ Use standard Paper. Kord uses the main server thread for world access. Folia, Be
 | Freecam | Checks actions from the server-side eye position against reach and sampled lines of sight. Optional hiding for fully occluded players. |
 | Building | Placement and break rate limits, tool-aware mining time checks, remote block access, inventory clicks and drop floods. |
 | Bot guard | Token buckets for address and global login bursts, duplicate chat across accounts, repeated messages, command throttling and clickable join checks during spikes. |
+| Crossplay | Identifies Bedrock sessions through server APIs, supports native verification forms and applies configurable movement, mining and interaction tolerances. |
 
 Kord never issues a permanent ban. Enforcement cancels actions, corrects movement, temporarily refuses excess logins and can disconnect players who fail a join check. The plugin has no external service dependency or analytics.
 
@@ -71,12 +78,12 @@ mvn -B -ntp -Ppaper26 surefire:test
 node site/prepare.mjs
 ```
 
-The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command creates a SHA-256 sidecar for `target/Kord-0.1.0.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) builds and tests on pushes to main and pull requests. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
+The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command creates a SHA-256 sidecar for `target/Kord-0.1.0.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) also builds the crossplay kit and exercises both bridges’ form APIs. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
 
 ## Website
 
 The site uses static assets on Cloudflare Workers for `getkord.co.uk`. Use Node 22+ and Wrangler 4.175.0. After preparing the downloads, run `npx wrangler@4.175.0 dev --config site/wrangler.json` to preview or `npx wrangler@4.175.0 deploy --config site/wrangler.json` to publish to the configured zone. Keep credentials outside the repository. The site has no analytics, remote scripts or third-party font requests.
 
-The original voxel scene is generated by [art.mjs](site/art.mjs). Local Latin webfonts come from [DM Sans](https://fontsource.org/fonts/dm-sans) and [Space Grotesk](https://fontsource.org/fonts/space-grotesk), with their OFL notices in [site/public/fonts](site/public/fonts).
+The [routing notes](docs/cloudflare.md) cover both hostnames and verification. The original voxel scene is generated by [art.mjs](site/art.mjs). Local Latin webfonts come from [DM Sans](https://fontsource.org/fonts/dm-sans) and [Space Grotesk](https://fontsource.org/fonts/space-grotesk), with their OFL notices in [site/public/fonts](site/public/fonts).
 
 Independent Minecraft plugin. Not affiliated with Mojang or Microsoft.

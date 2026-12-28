@@ -30,6 +30,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 
 /** A friction check for basic automation during spikes, never proof of identity. */
 final class JoinChallenges implements Listener {
+    private final Kord plugin;
+    JoinChallenges(Kord plugin) { this.plugin = plugin; }
     private static final List<String> WORDS = List.of("oak", "stone", "river", "moon", "cloud", "sand");
     private record Question(String answer, long start, int failures) {
         static Question create(long tick, int misses) {
@@ -77,11 +79,26 @@ final class JoinChallenges implements Listener {
         p.kick(Component.text("Kord • Verification expired. Reconnect and select the requested word."));
     }
 
-    private static void prompt(Player p, Question q) {
+    private void prompt(Player p, Question q) {
         var options = new ArrayList<>(WORDS);
         Collections.shuffle(options);
+        var bridge = plugin.session(p).bridge;
+        UUID id = p.getUniqueId();
+        if (bridge != null && plugin.rules().bedrock().forms()) {
+            // Wait for the translated client to finish loading. A stale answer
+            // must never resolve a newer challenge or another session.
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (waiting.get(id) != q) return;
+                bridge.show(id, q.answer, options, choice -> {
+                    if (!plugin.isEnabled()) return;
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (waiting.get(id) == q && p.isOnline()) answer(p, new String[]{choice});
+                    });
+                });
+            }, 15L);
+        }
         Component message = Component.text("Kord • Join check", NamedTextColor.AQUA)
-                .append(Component.text("\nClick " + q.answer.toUpperCase(Locale.ROOT)
+                .append(Component.text("\nSelect " + q.answer.toUpperCase(Locale.ROOT)
                         + " below or type /kordverify " + q.answer + ".\n", NamedTextColor.WHITE));
         for (String word : options) {
             message = message.append(Component.text("[" + word + "] ", NamedTextColor.GREEN)

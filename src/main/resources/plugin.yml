@@ -2,8 +2,9 @@ name: Kord
 version: '${project.version}'
 main: uk.co.getkord.Kord
 api-version: '1.21.11'
-description: Server-side movement, interaction, combat and bot protection
-website: https://getkord.co.uk
+description: Server-side anti-cheat for Java and Bedrock crossplay
+softdepend: [floodgate, Geyser-Spigot, ViaVersion]
+website: https://www.getkord.co.uk
 author: vibecodrr
 commands:
   kordverify:
