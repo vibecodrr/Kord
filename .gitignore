@@ -1,0 +1,11 @@
+target/
+.idea/
+.vscode/
+*.iml
+*.log
+node_modules/
+.env*
+.dev.vars*
+.wrangler/
+site/public/downloads/
+.DS_Store

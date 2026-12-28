@@ -1,0 +1,14 @@
+{
+  "name": "kord-site",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "getkord.co.uk/*", "zone_name": "getkord.co.uk" },
+    { "pattern": "www.getkord.co.uk", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  }
+}

@@ -1,0 +1,25 @@
+name: Kord
+version: '${project.version}'
+main: uk.co.getkord.Kord
+api-version: '1.21.11'
+description: Server-side movement, interaction, combat and bot protection
+website: https://getkord.co.uk
+author: vibecodrr
+commands:
+  kordverify:
+    description: Complete an active Kord join check
+    usage: /kordverify <word>
+  kord:
+    description: Inspect and operate Kord
+    usage: /kord [status|alerts|inspect <player>|reload]
+    permission: kord.staff
+permissions:
+  kord.staff:
+    description: View alerts, status and recent evidence
+    default: op
+  kord.reload:
+    description: Reload Kord settings
+    default: op
+  kord.bypass:
+    description: Skip gameplay checks and concealment as a viewer
+    default: false

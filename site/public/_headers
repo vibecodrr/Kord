@@ -1,0 +1,15 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/downloads/*
+  Content-Disposition: attachment
+  Cache-Control: public, max-age=300
+/downloads/Kord-0.1.0.jar
+  Content-Type: application/java-archive
+/downloads/Kord-0.1.0.jar.sha256
+  Content-Type: text/plain; charset=utf-8

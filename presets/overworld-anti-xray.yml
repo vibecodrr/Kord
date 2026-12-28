@@ -1,0 +1,35 @@
+# Optional fragment for the Overworld's paper-world.yml. Merge only this
+# subsection after reviewing existing settings. Restart Paper afterwards.
+# Reference: https://docs.papermc.io/paper/anti-xray/
+anticheat:
+  anti-xray:
+    enabled: true
+    engine-mode: 2
+    max-block-height: 128
+    update-radius: 2
+    lava-obscures: false
+    use-permission: false
+    hidden-blocks:
+      - coal_ore
+      - iron_ore
+      - copper_ore
+      - gold_ore
+      - lapis_ore
+      - redstone_ore
+      - diamond_ore
+      - emerald_ore
+      - deepslate_coal_ore
+      - deepslate_iron_ore
+      - deepslate_copper_ore
+      - deepslate_gold_ore
+      - deepslate_lapis_ore
+      - deepslate_redstone_ore
+      - deepslate_diamond_ore
+      - deepslate_emerald_ore
+    replacement-blocks:
+      - stone
+      - deepslate
+      - tuff
+      - andesite
+      - diorite
+      - granite

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kord — Minecraft anti-cheat for Paper</title>
+  <meta name="description" content="Download Kord for Paper. Check player movement, stop through-wall interactions, limit bot floods and give staff the evidence to review each alert.">
+  <meta name="theme-color" content="#090f18">
+  <meta property="og:title" content="Kord • Minecraft anti-cheat">
+  <meta property="og:description" content="Fair play, block by block. A server-side anti-cheat for Paper.">
+  <link rel="canonical" href="https://getkord.co.uk/">
+  <link rel="icon" href="/kord.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V3H4v13h1"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7L12 2ZM2 7l10 5 10-5m-10 5v10"/></symbol>
+    <symbol id="guide" viewBox="0 0 24 24"><path d="M12 6c-2-2-7-2-10-2v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-3 0-8 0-10 2v14"/></symbol>
+    <symbol id="sword" viewBox="0 0 24 24"><path d="m4 20 5-5M4 12l8 8M7 13 17 3h4v4L11 17"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm2 9L20 3"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8l1-7Z"/></symbol>
+    <symbol id="bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3H9M1 12v4m22-4v4M9 12v3m6-3v3"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <a class="brand" href="#top"><img src="/kord.svg" alt="" width="32" height="35">Kord</a>
+      <div class="links" id="links">
+        <a href="#protection">Protection</a><a href="#install">Installation</a><a href="#faq">FAQ</a>
+      </div>
+      <a class="button small" href="/downloads/Kord-0.1.0.jar" download><svg><use href="#down"/></svg>Download</a>
+      <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="sky">
+      <section class="wrap hero" aria-labelledby="intro">
+        <div class="intro">
+          <div class="eyebrow"><svg><use href="#cube"/></svg>Minecraft Java anti-cheat</div>
+          <h1 id="intro">Fair play,<br><span>block by block.</span></h1>
+          <p>Kord protects your Paper server against movement cheats, impossible hits and bot floods. One plugin. No client mods.</p>
+          <div class="controls">
+            <a class="button primary" href="/downloads/Kord-0.1.0.jar" download><svg><use href="#down"/></svg>Download Kord</a>
+            <a class="button" href="#install"><svg><use href="#guide"/></svg>Setup guide</a>
+          </div>
+          <div class="meta"><strong>v0.1.0</strong><i></i>Early access<i></i>Paper 1.21.11 &amp; 26.3</div>
+        </div>
+        <div class="art"><img alt="A glowing Kord shield above a floating voxel island" fetchpriority="high" src="/island.svg" width="720" height="620"></div>
+      </section>
+    </div>
+    <section class="wrap section" id="protection">
+      <div class="eyebrow"><span class="marker"></span>Protection</div>
+      <h2>See what Kord catches.</h2>
+      <div class="showcase">
+        <div class="choices" role="tablist" aria-label="Protection checks">
+          <button role="tab" aria-selected="true" id="combat" aria-controls="example"><svg><use href="#sword"/></svg>Combat<svg><use href="#arrow"/></svg></button>
+          <button role="tab" aria-selected="false" tabindex="-1" id="movement" aria-controls="example"><svg><use href="#move"/></svg>Movement<svg><use href="#arrow"/></svg></button>
+          <button role="tab" aria-selected="false" tabindex="-1" id="freecam" aria-controls="example"><svg><use href="#eye"/></svg>Anti-freecam<svg><use href="#arrow"/></svg></button>
+          <button role="tab" aria-selected="false" tabindex="-1" id="building" aria-controls="example"><svg><use href="#cube"/></svg>Building<svg><use href="#arrow"/></svg></button>
+          <button role="tab" aria-selected="false" tabindex="-1" id="bots" aria-controls="example"><svg><use href="#bot"/></svg>Bot guard<svg><use href="#arrow"/></svg></button>
+        </div>
+        <div class="example" role="tabpanel" aria-labelledby="combat" tabindex="0" id="example">
+          <h3>Out-of-reach hits</h3>
+          <p>Kord measures the distance from a player’s eyes to the target’s hitbox. It allows for latency and weapon range, then cancels attacks that reach too far.</p>
+          <div class="console">
+            <div><span>›_</span> Example staff alert</div>
+            <samp><b>Kord</b> <span>River • Reach • 5.12 blocks, limit 3.24 (blocked)</span></samp>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="wrap section setup" id="install">
+      <div>
+        <div class="eyebrow"><span class="marker"></span>Installation</div>
+        <h2>Get started.</h2>
+        <p>Use Paper 1.21.11 with Java 21 or Paper 26.3 with Java 25. Try Kord on a staging server first.</p>
+        <a class="button primary" download href="/downloads/Kord-0.1.0.jar"><svg><use href="#down"/></svg>Download v0.1.0</a>
+        <a class="digest" href="/downloads/Kord-0.1.0.jar.sha256" download>SHA-256 checksum</a>
+      </div>
+      <ol>
+        <li><h3>Drop in the plugin</h3><p>Stop your server. Move <code>Kord-0.1.0.jar</code> into the <code>plugins</code> folder and start the server.</p></li>
+        <li><h3>Check the server console</h3><p>Run the command below in-game as an operator to check the mode and flag counts.</p>
+          <button class="snippet" data-copy="/kord status" aria-label="Copy status command"><code>/kord status</code><svg><use href="#copy"/></svg></button>
+        </li>
+        <li><h3>Tune your checks</h3><p>Kord enforces checks by default. To collect evidence without blocking, set <code>mode: monitor</code> in <code>plugins/Kord/config.yml</code> and run <code>/kord reload</code>.</p>
+          <a class="text-link" download href="/downloads/config.yml">Download default config <svg><use href="#down"/></svg></a>
+        </li>
+      </ol>
+    </section>
+    <section class="wrap section faq" id="faq">
+      <div><div class="eyebrow"><span class="marker"></span>FAQ</div><h2>Good to know.</h2></div>
+      <div class="answers">
+        <details><summary>Can Kord stop every cheat?</summary><p>No. Kord checks what the server can observe. Subtle automation and client-only changes can go undetected. Review alerts in context, especially on servers with custom movement mechanics.</p></details>
+        <details><summary>How does anti-freecam work?</summary><p>Kord checks reach and line of sight from the player’s real position. Enable <code>freecam.conceal-players</code> to hide distant players behind solid walls on smaller servers. This can change the tab list. Kord cannot see a detached camera or erase world data already sent to the client.</p></details>
+        <details><summary>Does Kord ban players?</summary><p>No. Enforcement can cancel actions, move players back, or temporarily reject excess logins. Use <code>/kord alerts</code> to toggle staff messages and <code>/kord inspect &lt;player&gt;</code> to review gameplay flags.</p></details>
+        <details><summary>When does Kord ask players to verify?</summary><p>Starting with the 15th join in 10 seconds at normal tick speed, new arrivals get a word selection in chat. They can click the requested word or type <code>/kordverify &lt;word&gt;</code>. Set <code>bots.challenge-at</code> to <code>0</code> to turn this off.</p></details>
+        <details><summary>What about shared networks and proxies?</summary><p>The bot guard limits logins by address and across the server. Check that your proxy forwards the correct addresses. Schools, events and shared networks may need a higher <code>bots.logins-per-address</code> limit.</p></details>
+        <details><summary>What has been tested?</summary><p>Automated checks exercise the detection logic and simulated Paper events using MockBukkit. This early release has yet to be verified in live multiplayer. Kord targets standard Paper servers. Bedrock, Folia and other platforms are untested.</p></details>
+        <details><summary>Is there any telemetry?</summary><p>The plugin sends no analytics. Short-lived login and chat checks run in server memory. Gameplay alerts can appear in your own server logs. Set <code>alerts.console</code> to <code>false</code> to turn those console alerts off.</p></details>
+      </div>
+    </section>
+    <div id="notice" role="status"></div>
+  </main>
+  <footer><div class="wrap"><a class="brand" href="#top"><img src="/kord.svg" alt="" width="26" height="28">Kord</a>
+    <p>Independent Minecraft plugin. Not affiliated with Mojang or Microsoft.</p>
+    <a class="up" href="#top">Back to top ↑</a>
+  </div></footer>
+</body>
+</html>

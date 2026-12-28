@@ -1,0 +1,46 @@
+# Switch to monitor to record findings without blocking, hiding or rejecting.
+mode: enforce
+
+# All time limits below are server ticks unless stated otherwise.
+movement:
+  enabled: true
+  # Blocks per tick at normal sprint speed. Short bursts can use four ticks of credit.
+  horizontal: 0.405
+  hover-ticks: 14
+  velocity-grace: 15
+  # Preserve observed fall distance when the client resets it in mid-air.
+  protect-falls: true
+combat:
+  enabled: true
+  # Extra blocks beyond the server's interaction attribute, plus bounded latency allowance.
+  reach-margin: 0.18
+  attacks-per-second: 18
+interaction:
+  enabled: true
+  reach-margin: 0.20
+  placements-per-second: 15
+  breaks-per-second: 24
+  inventory-clicks-per-second: 30
+  # Compares observed mining progress with the server's tool-aware break speed.
+  fast-break: true
+freecam:
+  # Reach and through-wall checks are independent of optional player concealment.
+  line-of-sight: true
+  # Opt in on survival servers. Changes player visibility and may affect the tab list.
+  conceal-players: false
+  radius: 48
+  pairs-per-tick: 48
+bots:
+  enabled: true
+  # One ten-second budget per IPv4 address or IPv6 /64 and one across the server.
+  logins-per-address: 6
+  logins-global: 90
+  # Starting with this many joins in 200 ticks, ask each new arrival to
+  # select a word within 45 seconds. Use 0 to disable the prompt.
+  challenge-at: 15
+  messages-per-10s: 8
+  duplicate-senders: 4
+  commands-per-second: 8
+alerts:
+  cooldown-seconds: 3
+  console: true

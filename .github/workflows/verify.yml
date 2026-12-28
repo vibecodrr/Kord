@@ -1,0 +1,49 @@
+name: Verify Kord
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kord-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Verify Paper 26.3
+        run: |
+          mvn -B -ntp -Ppaper26 clean verify
+          if grep -q '<skipped' target/surefire-reports/TEST-*.xml; then exit 1; fi
+      - name: Verify Paper 1.21.11 and package the plugin
+        run: |
+          mvn -B -ntp clean verify
+          if grep -q '<skipped' target/surefire-reports/TEST-*.xml; then exit 1; fi
+      - name: Exercise Java 21 classes on the newer API
+        run: |
+          mvn -B -ntp -Ppaper26 surefire:test
+          if grep -q '<skipped' target/surefire-reports/TEST-*.xml; then exit 1; fi
+      - name: Prepare website downloads
+        run: |
+          node --check site/public/site.js
+          node site/prepare.mjs
+          git diff --exit-code -- site/public/island.svg
+          cd site/public/downloads
+          sha256sum --check Kord-0.1.0.jar.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Kord
+          path: site/public/downloads/
+          if-no-files-found: error
+          retention-days: 7
