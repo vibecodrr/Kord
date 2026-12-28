@@ -14,6 +14,13 @@ final class Session {
     private final Map<String,Long> alerts = new HashMap<>();
     private final ArrayDeque<Note> notes = new ArrayDeque<>();
     final Rhythm rhythm = new Rhythm();
+    final PvpDetector pvp = new PvpDetector();
+    final Streak offAxis = new Streak();
+    final Streak noSlow = new Streak();
+    final TravelWatch travel = new TravelWatch();
+    Patterns patterns = new Patterns();
+    Movement.Impulse impulse;
+    long damagedAt = -100;
     long graceUntil, surfaceUntil, combatTick = -100;
     Location ground;
     Motion motion = new Motion();
@@ -40,8 +47,23 @@ final class Session {
 
     Iterable<Note> notes() { return notes; }
 
+    void resetContext(long until) {
+        resetMotion(until);
+        travel.container(false);
+        travel.pause(until);
+        pvp.clear();
+        offAxis.reset();
+        patterns = new Patterns();
+        damagedAt = -100;
+        mine = null;
+        surfaceUntil = 0;
+        combatTick = -100;
+    }
+
     void resetMotion(long until) {
         graceUntil = until;
+        impulse = null;
+        noSlow.reset();
         ground = null;
         motion = new Motion();
     }

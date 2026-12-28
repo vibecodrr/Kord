@@ -26,10 +26,18 @@ import org.bukkit.util.BoundingBox;
 
 final class Actions implements Listener {
     private final Kord plugin;
-    Actions(Kord plugin) { this.plugin = plugin; }
+    private final Combat combat;
+    Actions(Kord plugin) {
+        this.plugin = plugin;
+        this.combat = new Combat(plugin);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void attack(PrePlayerAttackEntityEvent event) {
+        handleAttack(event, Kord.millis());
+    }
+
+    void handleAttack(PrePlayerAttackEntityEvent event, long receivedAt) {
         Player p = event.getPlayer();
         if (!plugin.rules().combat() || !event.willAttack() || Kord.exempt(p)) return;
         Entity target = event.getAttacked();
@@ -43,7 +51,8 @@ final class Actions implements Listener {
             if (plugin.block(p, "MultiAura", "three targets in a tick")) event.setCancelled(true);
             return;
         }
-        if (entityDenied(p, target, true)) event.setCancelled(true);
+        if (entityDenied(p, target, true) || (target instanceof Player victim && combat.denied(p, victim, receivedAt)))
+            event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -114,6 +123,13 @@ final class Actions implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void interact(PlayerInteractEvent event) {
         Player p = event.getPlayer();
+        if (plugin.rules().interactions() && event.getAction() == Action.RIGHT_CLICK_BLOCK
+                && event.getHand() == EquipmentSlot.HAND && !Kord.exempt(p)
+                && !plugin.session(p).patterns.use(plugin.tick())
+                && plugin.block(p, "UseRate", "block interaction burst")) {
+            event.setCancelled(true);
+            return;
+        }
         if (!plugin.rules().interactions() || event.getAction() == Action.PHYSICAL
                 || event.getClickedBlock() == null || Kord.exempt(p)) return;
         Block target = event.getClickedBlock();
@@ -130,7 +146,26 @@ final class Actions implements Listener {
             if (plugin.block(p, "FastPlace", "placement burst")) event.setCancelled(true);
             return;
         }
-        if (blockDenied(p, event.getBlockAgainst(), event.getBlockPlaced())) event.setCancelled(true);
+        if (blockDenied(p, event.getBlockAgainst(), event.getBlockPlaced())) {
+            event.setCancelled(true);
+            return;
+        }
+        if (plugin.rules().extra().scaffold() && !p.isInsideVehicle() && !p.getAllowFlight()) {
+            Block placed = event.getBlockPlaced();
+            var at = p.getLocation();
+            double below = at.getY() - placed.getY();
+            boolean underfoot = below >= .8 && below <= 2.5
+                    && Math.abs(at.getX() - placed.getX() - .5) <= 1.45
+                    && Math.abs(at.getZ() - placed.getZ() - .5) <= 1.45;
+            Session session = plugin.session(p);
+            var kind = session.patterns.place(plugin.tick(), placed.getX(), placed.getY(), placed.getZ(),
+                    underfoot, plugin.checkFacing(p) && at.getPitch() < 10);
+            if (kind == Patterns.Placement.SCAFFOLD
+                    && plugin.block(p, "Scaffold", "rapid underfoot bridge while looking away"))
+                event.setCancelled(true);
+            if (kind == Patterns.Placement.TOWER)
+                plugin.note(p, "Tower", "rapid vertical pillar under player", "review");
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

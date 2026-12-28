@@ -45,6 +45,9 @@ class KordTest {
             @Override public boolean wouldCollideUsing(BoundingBox box) { return box.getMinY() < 70; }
             @Override public boolean collidesAt(Location pos) { return pos.getY() < 70; }
         };
+        // MockBukkit otherwise randomises the player address and can consume
+        // one of the login test's 192.0.2.1 tokens during fixture setup.
+        player.setAddress(new java.net.InetSocketAddress("198.51.100.30", 25565));
         server.addPlayer(player);
         player.setGameMode(GameMode.SURVIVAL);
         player.setLocation(new Location(world, .5, 70, .5));
@@ -146,6 +149,91 @@ class KordTest {
         var event = new PrePlayerAttackEntityEvent(player, other, true);
         server.getPluginManager().callEvent(event);
         assertTrue(event.isCancelled());
+    }
+
+    private void duel(boolean translated, boolean enforce) throws Exception {
+        if (!enforce) set("mode", "monitor");
+        var s = plugin.session(player);
+        if (translated) s.bridge = new TestBridge();
+        var target = new PlayerMock(server, "Opponent");
+        var events = new Actions(plugin);
+        int needed = translated ? 36 : 24;
+        for (int i = 1; i <= needed; i++) {
+            server.getScheduler().performTicks(3);
+            float yaw = (i % 12) * 4 - 22;
+            var origin = new Location(world, 8, 70, 8, yaw, 0);
+            player.setLocation(origin);
+            target.setLocation(origin.clone().add(origin.getDirection().multiply(2.6)));
+            var e = new PrePlayerAttackEntityEvent(player, target, true);
+            events.handleAttack(e, plugin.tick() * 50);
+            assertEquals(enforce && i == needed, e.isCancelled(), "attack " + i);
+        }
+        assertEquals(needed / 12, s.pvp.evidence().streak());
+        assertEquals(enforce ? 30 : 0, s.pvp.remaining(plugin.tick()));
+        assertTrue(s.notes().iterator().next().text().startsWith("PvPBot "));
+    }
+
+    @Test void javaDuelPausesOnlyOnSecondWindow() throws Exception { duel(false, true); }
+    @Test void translatedDuelWaitsForThirdWindow() throws Exception { duel(true, true); }
+    @Test void monitoredDuelReportsWithoutBlocking() throws Exception { duel(false, false); }
+
+    @Test void sustainedGlideAppearsInStaffEvidenceWithoutSetback() {
+        server.getScheduler().performTicks(30);
+        player.setGliding(true);
+        for (int i = 0; i < 5; i++) {
+            player.setLocation(new Location(world, 24*i, 80, 0));
+            server.getScheduler().performTicks(5);
+        }
+        assertEquals(96, player.getLocation().getX());
+        assertTrue(plugin.session(player).notes().iterator().next().text().startsWith("GlideSpeed review"));
+    }
+
+    @Test void pvpHoldCancelsMeleeAndIsClearedOnReload() throws Exception {
+        var target = server.addPlayer("Target");
+        target.setLocation(new Location(world, .5, 70, 3));
+        player.setOp(true);
+        // Seed a deterministic pair of evidence windows, then dispatch a real mock event.
+        server.getScheduler().performTicks(26);
+        var s = plugin.session(player);
+        for (int i = 0; i < 24; i++)
+            s.pvp.strike(new PvpDetector.Strike(i + 3, (i + 3) * 50, target.getUniqueId(), i * 4, 0, 0, 2, 40), false, 30);
+        assertEquals(30, s.pvp.remaining(plugin.tick()));
+        var attack = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(attack);
+        assertTrue(attack.isCancelled());
+        assertTrue(player.performCommand("kord inspect Builder"));
+        set("mode", "monitor");
+        assertEquals(0, s.pvp.remaining(plugin.tick()));
+        attack = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(attack);
+        assertFalse(attack.isCancelled());
+    }
+
+    @Test void wideMissesNeedThreeDistinctTicksAndRespectTouchControls() {
+        var target = server.addPlayer("Side");
+        target.setLocation(new Location(world, 3, 70, .5));
+        for (int i = 0; i < 3; i++) {
+            server.getScheduler().performTicks(2);
+            var hit = new PrePlayerAttackEntityEvent(player, target, true);
+            server.getPluginManager().callEvent(hit);
+            assertEquals(i == 2, hit.isCancelled());
+        }
+        plugin.session(player).bridge = new TestBridge();
+        var touch = new PrePlayerAttackEntityEvent(player, target, true);
+        server.getPluginManager().callEvent(touch);
+        assertFalse(touch.isCancelled());
+    }
+
+    @Test void upgradeLoadsNewDefaultsFromOldConfig() throws Exception {
+        var yaml = YamlConfiguration.loadConfiguration(config);
+        yaml.set("combat.pvp-bots", null);
+        yaml.set("combat.pvp-hold-ticks", null);
+        yaml.set("mode", "monitor");
+        yaml.save(config);
+        assertTrue(server.dispatchCommand(server.getConsoleSender(), "kord reload"));
+        assertFalse(plugin.rules().enforce());
+        assertTrue(plugin.rules().pvp().bots());
+        assertEquals(30, plugin.rules().pvp().hold());
     }
 
     @Test void localLegitimateBreakAllowed() {

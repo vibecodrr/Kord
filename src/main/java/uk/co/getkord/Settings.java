@@ -4,11 +4,13 @@ import java.util.Locale;
 import org.bukkit.configuration.ConfigurationSection;
 
 record Settings(boolean enforce, boolean movement, double horizontal, int hoverTicks, int velocityGrace,
-                boolean protectFalls, boolean combat, double combatMargin, int attacks,
+                boolean protectFalls, boolean travelReview, boolean combat, double combatMargin, int attacks,
                 boolean interactions, double blockMargin, int placements, int breaks, int inventory,
                 boolean fastBreak, boolean sight, boolean conceal, int radius, int pairs,
                 boolean bots, int address, int global, int challengeAt, int messages, int duplicates, int commands,
-                int cooldown, boolean console, Crossplay bedrock) {
+                int cooldown, boolean console, Crossplay bedrock, CombatRules pvp, Extra extra) {
+    record CombatRules(boolean bots, int hold, boolean direction, boolean projectiles, boolean knockback) {}
+    record Extra(boolean useTiming, boolean scaffold, boolean automation) {}
     record Crossplay(boolean forms, double speed, int hover, double reach, int mining,
                      boolean facing, boolean restoreFalls) {}
     static Settings parse(ConfigurationSection c) {
@@ -19,7 +21,7 @@ record Settings(boolean enforce, boolean movement, double horizontal, int hoverT
         return new Settings(mode.equals("enforce"),
                 flag(c, "movement.enabled"), decimal(c, "movement.horizontal", .2, 5),
                 number(c, "movement.hover-ticks", 6, 120), number(c, "movement.velocity-grace", 0, 100),
-                flag(c, "movement.protect-falls"), flag(c, "combat.enabled"),
+                flag(c, "movement.protect-falls"), flag(c, "movement.travel-review"), flag(c, "combat.enabled"),
                 decimal(c, "combat.reach-margin", 0, 3), number(c, "combat.attacks-per-second", 1, 100),
                 flag(c, "interaction.enabled"), decimal(c, "interaction.reach-margin", 0, 3),
                 number(c, "interaction.placements-per-second", 1, 100),
@@ -36,7 +38,12 @@ record Settings(boolean enforce, boolean movement, double horizontal, int hoverT
                 new Crossplay(flag(c, "bedrock.native-forms"), decimal(c, "bedrock.horizontal-multiplier", 1, 2),
                         number(c, "bedrock.extra-hover-ticks", 0, 30), decimal(c, "bedrock.extra-reach", 0, 1),
                         number(c, "bedrock.extra-mining-ticks", 0, 20), flag(c, "bedrock.check-facing"),
-                        flag(c, "bedrock.restore-falls")));
+                        flag(c, "bedrock.restore-falls")),
+                new CombatRules(flag(c, "combat.pvp-bots"), number(c, "combat.pvp-hold-ticks", 0, 100),
+                        flag(c, "combat.check-direction"), flag(c, "combat.projectile-bursts"),
+                        flag(c, "combat.knockback-review")),
+                new Extra(flag(c, "interaction.use-timing"), flag(c, "interaction.scaffold"),
+                        flag(c, "interaction.automation-review")));
     }
 
     private static boolean flag(ConfigurationSection c, String key) {

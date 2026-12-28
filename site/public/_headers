@@ -13,3 +13,7 @@
   Content-Type: application/java-archive
 /downloads/Kord-0.1.0.jar.sha256
   Content-Type: text/plain; charset=utf-8
+/downloads/Kord-0.2.0.jar
+  Content-Type: application/java-archive
+/downloads/Kord-0.2.0.jar.sha256
+  Content-Type: text/plain; charset=utf-8

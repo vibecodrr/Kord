@@ -5,13 +5,16 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Boat;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerRiptideEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
 import org.bukkit.potion.PotionEffectType;
@@ -22,24 +25,53 @@ final class Movement implements Listener {
     private final Kord plugin;
     Movement(Kord plugin) { this.plugin = plugin; }
 
+    record Impulse(long tick, Location start, double x, double z) {
+        double projection(Location now) {
+            return (now.getX() - start.getX()) * x + (now.getZ() - start.getZ()) * z;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void damage(EntityDamageByEntityEvent event) {
+        if (event.getEntity() instanceof Player p && event.getDamager() instanceof Player)
+            plugin.session(p).damagedAt = plugin.tick();
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void teleport(PlayerTeleportEvent event) {
-        plugin.session(event.getPlayer()).resetMotion(plugin.tick() + 12);
+        plugin.session(event.getPlayer()).resetContext(plugin.tick() + 12);
     }
 
     @EventHandler public void respawn(PlayerRespawnEvent event) {
-        plugin.session(event.getPlayer()).resetMotion(plugin.tick() + 30);
+        plugin.session(event.getPlayer()).resetContext(plugin.tick() + 30);
     }
 
     @EventHandler public void change(PlayerChangedWorldEvent event) {
-        plugin.session(event.getPlayer()).resetMotion(plugin.tick() + 30);
+        plugin.session(event.getPlayer()).resetContext(plugin.tick() + 30);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void riptide(PlayerRiptideEvent event) {
+        plugin.session(event.getPlayer()).travel.pause(plugin.tick() + 60);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void velocity(PlayerVelocityEvent event) {
         if (event.getVelocity().lengthSquared() < .015) return;
         var s = plugin.session(event.getPlayer());
+        s.travel.pause(plugin.tick() + Math.max(20, plugin.rules().velocityGrace()));
         s.resetMotion(Math.max(s.graceUntil, plugin.tick() + plugin.rules().velocityGrace()));
+        Player p = event.getPlayer();
+        Vector v = event.getVelocity();
+        double length = Math.hypot(v.getX(), v.getZ());
+        if (!plugin.rules().movement() || !plugin.rules().combat() || !plugin.rules().pvp().knockback()
+                || length < .30 || v.getY() < .12 || s.bedrock() || p.getPing() > 140
+                || plugin.tick() - s.damagedAt > 3 || Kord.exempt(p) || mobile(p)) return;
+        double x = v.getX() / length, z = v.getZ() / length;
+        if (!p.wouldCollideUsing(p.getBoundingBox().expandDirectional(x * .8, .4, z * .8))) {
+            s.impulse = new Impulse(plugin.tick(), p.getLocation(), x, z);
+            s.damagedAt = -100;
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -55,6 +87,11 @@ final class Movement implements Listener {
         if (!event.hasChangedPosition()) return;
         Session s = plugin.session(p);
         if (s.graceUntil > plugin.tick() || mobile(p)) return;
+        if (!s.patterns.move(plugin.tick(), s.bedrock())
+                && plugin.block(p, "Timer", "sustained excess position updates")) {
+            event.setCancelled(true);
+            return;
+        }
         double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ(), dy = to.getY() - from.getY();
         double horizontal = Math.hypot(dx, dz);
         double speed = Geometry.attribute(p, Attribute.MOVEMENT_SPEED, .1);
@@ -70,6 +107,12 @@ final class Movement implements Listener {
         }
         if (fastSurface(floor)) s.surfaceUntil = plugin.tick() + 12;
         if (s.surfaceUntil > plugin.tick()) allowance = Math.max(allowance, 1.4);
+        boolean using = plugin.rules().interactions() && plugin.rules().extra().useTiming()
+                && p.hasActiveItem() && p.getActiveItemUsedTime() > 5
+                && (p.getActiveItem().getType() == Material.SHIELD || p.getActiveItem().getType().isEdible());
+        if (s.noSlow.test(using && horizontal > allowance * .50 && Math.abs(dy) < .01 && floor.isSolid()
+                && s.surfaceUntil <= plugin.tick(), plugin.tick(), 2, 9))
+            plugin.note(p, "NoSlow", "sustained ground speed while eating or shielding", "review");
         if (!s.motion.travel(plugin.tick(), horizontal, allowance)) {
             if (plugin.block(p, "Speed", String.format(Locale.ROOT, "%.2f blocks in one move", horizontal)))
                 event.setCancelled(true);
@@ -135,9 +178,58 @@ final class Movement implements Listener {
                 body.getMaxX(), body.getMinY() + .001, body.getMaxZ());
     }
 
+    private void travel(Player p, Session s, long tick) {
+        if (!s.travel.watching(tick) || Kord.exempt(p) || p.isDead() || p.getPing() > 180
+                || p.getAllowFlight() || p.isFlying() || p.isRiptiding() || !p.hasGravity()) return;
+        TravelWatch.Mode mode;
+        java.util.UUID id = null;
+        Location point;
+        if (p.isInsideVehicle()) {
+            if (!(p.getVehicle() instanceof Boat boat) || boat.getStatus() != Boat.Status.IN_AIR
+                    || !boat.hasGravity() || boat.isLeashed()) return;
+            var occupants = boat.getPassengers();
+            if (occupants.isEmpty() || !occupants.getFirst().equals(p)) return;
+            id = boat.getUniqueId();
+            mode = TravelWatch.Mode.BOAT;
+            point = boat.getLocation();
+        } else {
+            if (p.isGliding()) mode = TravelWatch.Mode.GLIDE;
+            else if (p.isInWater()) {
+                if (p.hasPotionEffect(PotionEffectType.DOLPHINS_GRACE)
+                        || p.hasPotionEffect(PotionEffectType.SPEED)) return;
+                mode = TravelWatch.Mode.SWIM;
+            } else if (!s.bedrock() && s.travel.transferring(tick) && tick >= s.surfaceUntil
+                    && !p.isInLava() && !p.isClimbing()
+                    && p.wouldCollideUsing(supportBox(p.getBoundingBox()))) mode = TravelWatch.Mode.CONTAINER;
+            else return;
+            point = p.getLocation();
+        }
+        if (!s.travel.sample(mode, id, tick, point.getX(), point.getY(), point.getZ(), s.bedrock())) return;
+        switch (mode) {
+            case GLIDE -> plugin.note(p, "GlideSpeed", "sustained extreme horizontal gliding speed", "review");
+            case SWIM -> plugin.note(p, "SwimSpeed", "sustained extreme swim speed", "review");
+            case BOAT -> plugin.note(p, "BoatFlight", "boat airborne without falling for 30 ticks", "review");
+            case CONTAINER -> plugin.note(p, "InventoryMove", "moving while repeatedly using storage", "review");
+        }
+    }
+
     void sample(Player p) {
         Session s = plugin.session(p);
         long tick = plugin.tick();
+        if (plugin.rules().travelReview() && tick % 5 == 0) travel(p, s, tick);
+        if (s.impulse != null) {
+            Impulse impulse = s.impulse;
+            Location now = p.getLocation();
+            if (now.getWorld() != impulse.start().getWorld() || mobile(p) || Kord.exempt(p)
+                    || p.getPing() > 140 || p.wouldCollideUsing(p.getBoundingBox()
+                            .expandDirectional(impulse.x() * .5, .1, impulse.z() * .5))) {
+                s.impulse = null;
+            } else if (impulse.projection(now) > .12 || tick - impulse.tick() >= 6) {
+                if (s.patterns.ignoredImpulse(impulse.projection(now) <= .12, tick))
+                    plugin.note(p, "Velocity", "three weak knockback responses in open space", "review");
+                s.impulse = null;
+            }
+        }
         if (s.graceUntil > tick) return;
         if (Kord.exempt(p) || mobile(p)) {
             s.resetMotion(tick + 5);

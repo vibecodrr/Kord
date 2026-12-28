@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kord — Java &amp; Bedrock anti-cheat for Paper</title>
-  <meta name="description" content="Protect Java and Bedrock players on one Minecraft Paper server. Kord checks movement, combat and through-wall actions and limits bot floods.">
+  <meta name="description" content="Download Kord anti-cheat for Paper. Explore PvP bot detection, movement checks and bot protection for Minecraft Java and Bedrock crossplay.">
+  <meta property="og:url" content="https://getkord.co.uk/">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#090f18">
   <meta property="og:title" content="Kord • Minecraft anti-cheat">
   <meta property="og:description" content="Fair play, block by block. A server-side anti-cheat for Paper.">
-  <link rel="canonical" href="https://www.getkord.co.uk/">
+  <link rel="canonical" href="https://getkord.co.uk/">
   <link rel="icon" href="/kord.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script src="/site.js" defer></script>
+  <script src="/explore.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,15 +29,19 @@
     <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm2 9L20 3"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="move" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8l1-7Z"/></symbol>
     <symbol id="bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3H9M1 12v4m22-4v4M9 12v3m6-3v3"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8 0V5" stroke-width="4"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
     <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   </svg>
   <header>
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img src="/kord.svg" alt="" width="32" height="35">Kord</a>
       <div class="links" id="links">
-        <a href="#protection">Protection</a><a href="#install">Installation</a><a href="#crossplay">Crossplay</a><a href="#faq">FAQ</a>
+        <a href="#protection">Cheat index</a><a href="#pvp">PvP demo</a><a href="#install">Install</a><a href="#crossplay">Crossplay</a><a href="#faq">FAQ</a>
       </div>
-      <a class="button small" href="/downloads/Kord-0.1.0.jar" download><svg><use href="#down"/></svg>Download</a>
+      <a class="button small" href="/downloads/Kord-0.2.0.jar" download><svg><use href="#down"/></svg>Download</a>
       <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
     </nav>
   </header>
@@ -42,50 +49,91 @@
     <div class="sky">
       <section class="wrap hero" aria-labelledby="intro">
         <div class="intro">
-          <div class="eyebrow"><svg><use href="#cube"/></svg>Java + Bedrock anti-cheat</div>
+          <a class="release" href="#pvp"><span>v0.2.0</span> PvP bot detection <svg><use href="#arrow"/></svg></a>
           <h1 id="intro">Fair play,<br><span>block by block.</span></h1>
-          <p>Protect your Minecraft server from movement cheats, impossible hits and bot floods. Built for Java and Bedrock crossplay on Paper with Geyser.</p>
+          <p>Kord is a Minecraft anti-cheat for Paper. Catch PvP bots, block impossible moves and protect Java and Bedrock players on the same server.</p>
           <div class="controls">
-            <a class="button primary" href="/downloads/Kord-0.1.0.jar" download><svg><use href="#down"/></svg>Download Kord</a>
-            <a class="button" href="#install"><svg><use href="#guide"/></svg>Setup guide</a>
+            <a class="button primary" href="/downloads/Kord-0.2.0.jar" download><svg><use href="#down"/></svg>Download Kord</a>
+            <a class="button" href="#protection"><svg><use href="#list"/></svg>Explore checks</a>
           </div>
-          <div class="meta"><strong>v0.1.0</strong><i></i>Early access<i></i>Paper 1.21.11 &amp; 26.3</div>
+          <div class="meta"><svg><use href="#cube"/></svg>Paper 1.21.11 &amp; 26.3<i></i><a href="#crossplay">Crossplay via Geyser ↗</a></div>
         </div>
-        <div class="art"><img alt="A glowing Kord shield above a floating voxel island" fetchpriority="high" src="/island.svg" width="720" height="620"></div>
+        <div class="art"><span aria-hidden="true" class="glint one"></span><span aria-hidden="true" class="glint two"></span><span aria-hidden="true" class="glint three"></span><img alt="A glowing Kord shield above a floating voxel island" fetchpriority="high" src="/island.svg" width="720" height="620"></div>
       </section>
     </div>
-    <section class="wrap section" id="protection">
-      <div class="eyebrow"><span class="marker"></span>Protection</div>
-      <h2>See what Kord catches.</h2>
-      <div class="showcase">
-        <div class="choices" role="tablist" aria-label="Protection checks">
-          <button role="tab" aria-selected="true" id="combat" aria-controls="example"><svg><use href="#sword"/></svg>Combat<svg><use href="#arrow"/></svg></button>
-          <button role="tab" aria-selected="false" tabindex="-1" id="movement" aria-controls="example"><svg><use href="#move"/></svg>Movement<svg><use href="#arrow"/></svg></button>
-          <button role="tab" aria-selected="false" tabindex="-1" id="freecam" aria-controls="example"><svg><use href="#eye"/></svg>Anti-freecam<svg><use href="#arrow"/></svg></button>
-          <button role="tab" aria-selected="false" tabindex="-1" id="building" aria-controls="example"><svg><use href="#cube"/></svg>Building<svg><use href="#arrow"/></svg></button>
-          <button role="tab" aria-selected="false" tabindex="-1" id="bots" aria-controls="example"><svg><use href="#bot"/></svg>Bot guard<svg><use href="#arrow"/></svg></button>
+    <div class="wrap shortcuts" aria-label="Browse by category">
+      <a href="#protection" data-category="Combat"><svg><use href="#sword"/></svg>Combat</a>
+      <a href="#protection" data-category="Movement"><svg><use href="#move"/></svg>Movement</a>
+      <a href="#protection" data-category="Building"><svg><use href="#cube"/></svg>Building</a>
+      <a href="#protection" data-category="Bots"><svg><use href="#bot"/></svg>Bot guard</a>
+      <a href="#protection" data-category="Visibility"><svg><use href="#eye"/></svg>Visibility</a>
+    </div>
+    <section class="wrap section index" id="protection">
+      <div class="eyebrow"><span class="marker"></span>Cheat index</div>
+      <h2>What does Kord catch?</h2>
+      <p>Search by cheat name or behaviour. Open a result to see the check, its response and its limits.</p>
+      <div class="filters">
+        <label class="search"><svg><use href="#search"/></svg>
+          <input id="searchChecks" type="search" placeholder="Search PvP bots, Freecam, KillAura…" aria-label="Search cheat names and aliases" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+        <select id="group" aria-label="Filter by category"><option value="">All categories</option></select>
+        <select id="response" aria-label="Filter by response">
+          <option value="">All responses</option><option value="Block">Blocks actions</option>
+          <option value="Partial">Partial coverage</option><option value="Review">Review only</option>
+          <option value="Optional">Optional</option><option value="Outside">Outside Kord</option>
+        </select>
+      </div>
+      <div class="index-meta"><span id="count" role="status">Loading index…</span><button id="reset" hidden>Clear filters</button></div>
+      <div id="checks"></div>
+      <div class="pager" hidden><button class="button small" id="prev">← Previous</button><span id="page"></span><button class="button small" id="next">Next →</button></div>
+      <p class="scope">Results describe enforce mode. A block applies to the action described. Some cheat variants can still look like ordinary play.</p>
+      <noscript><a class="accent" href="/checks.json">Open the coverage data</a></noscript>
+    </section>
+    <section class="wrap section lab" id="pvp">
+      <div class="lab-text">
+        <div class="eyebrow"><span class="marker"></span>PvP demo</div>
+        <h2>Follow the fight.</h2>
+        <p>Compare a typical duel with precision tracking and a scripted attack pattern. Kord looks at aim, timing and target switches in groups of 12 attacks.</p>
+        <ol class="legend-list">
+          <li><h3>Check the pattern</h3><p>Accurate aim can earn a review. A PvP bot alert needs another signal, such as repeated timing.</p></li>
+          <li><h3>Wait for a repeat</h3><p>By default, two matching groups on Java or three on Bedrock pause melee for 30 ticks. No automatic ban.</p></li>
+        </ol>
+      </div>
+      <div class="sim">
+        <div class="sim-head"><h3><svg><use href="#sword"/></svg> Combat replay</h3>
+          <select id="edition" aria-label="Client edition"><option value="java">Java</option><option value="bedrock">Bedrock</option></select>
         </div>
-        <div class="example" role="tabpanel" aria-labelledby="combat" tabindex="0" id="example">
-          <h3>Out-of-reach hits</h3>
-          <p>Kord measures the distance from a player’s eyes to the target’s hitbox. It allows for latency and weapon range, then cancels attacks that reach too far.</p>
-          <div class="console">
-            <div><span>›_</span> Example staff alert</div>
-            <samp><b>Kord</b> <span>River • Reach • 5.12 blocks, limit 3.24 (blocked)</span></samp>
-          </div>
+        <div class="modes" role="group" aria-label="Replay scenario">
+          <button data-sample="duel" aria-pressed="false">Typical duel</button>
+          <button data-sample="tracking" aria-pressed="false">Precise aim</button>
+          <button data-sample="bot" aria-pressed="true">PvP bot</button>
         </div>
+        <div class="key"><span>Target angle</span><span>Player aim</span><small id="window"></small></div>
+        <svg id="chart" viewBox="0 0 500 176" role="img" aria-label="Aim and target angles over twelve attacks"></svg>
+        <div class="scrub">
+          <button id="playReplay" aria-label="Play replay"><svg><use href="#play"/></svg></button>
+          <input type="range" id="scrubber" min="1" max="24" value="24" aria-label="Attack number">
+          <output for="scrubber" id="position">24 / 24</output>
+        </div>
+        <div class="metrics">
+          <div><strong id="locks">–</strong>Precise hits</div><div><strong id="changes">–</strong>Angle changes</div><div><strong id="timing">–</strong>Matching intervals</div>
+        </div>
+        <div class="verdict" id="decision" role="status">Loading replay…</div>
+        <p class="caption">Illustrative data scored by Kord’s Java detector. No live player data.</p>
       </div>
     </section>
     <section class="wrap section setup" id="install">
       <div>
         <div class="eyebrow"><span class="marker"></span>Installation</div>
-        <h2>Get started.</h2>
+        <h2>Install Kord.</h2>
         <p>Use Paper 1.21.11 with Java 21 or Paper 26.3 with Java 25. Try Kord on a staging server first. Adding Bedrock players? Follow the <a class="accent" href="#crossplay">crossplay guide</a> below.</p>
-        <a class="button primary" download href="/downloads/Kord-0.1.0.jar"><svg><use href="#down"/></svg>Download v0.1.0</a>
-        <a class="digest" href="/downloads/Kord-0.1.0.jar.sha256" download>SHA-256 checksum</a>
+        <a class="button primary" download href="/downloads/Kord-0.2.0.jar"><svg><use href="#down"/></svg>Download v0.2.0</a>
+        <a class="digest" href="/downloads/Kord-0.2.0.jar.sha256" download>SHA-256 checksum</a>
       </div>
       <ol>
-        <li><h3>Drop in the plugin</h3><p>Stop your server. Move <code>Kord-0.1.0.jar</code> into the <code>plugins</code> folder and start the server.</p></li>
-        <li><h3>Check the server console</h3><p>Run the command below in-game as an operator to check the mode and flag counts.</p>
+        <li><h3>Drop in the plugin</h3><p>Stop your server. Remove any previous Kord JAR. Move <code>Kord-0.2.0.jar</code> into the <code>plugins</code> folder and start the server.</p></li>
+        <li><h3>Check the plugin status</h3><p>Run the command below in-game as an operator to check the mode and flag counts.</p>
           <button class="snippet" data-copy="/kord status" aria-label="Copy status command"><code>/kord status</code><svg><use href="#copy"/></svg></button>
         </li>
         <li><h3>Tune your checks</h3><p>Kord enforces checks by default. To collect evidence without blocking, set <code>mode: monitor</code> in <code>plugins/Kord/config.yml</code> and run <code>/kord reload</code>.</p>

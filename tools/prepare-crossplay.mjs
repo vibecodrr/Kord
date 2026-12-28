@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-const folder = resolve('Kord-Crossplay-0.1.0');
+const folder = resolve('Kord-Crossplay-0.2.0');
 const files = [
-  ['Kord-0.1.0.jar', 'https://www.getkord.co.uk/downloads/Kord-0.1.0.jar',
+  ['Kord-0.2.0.jar', 'https://getkord.co.uk/downloads/Kord-0.2.0.jar',
     'KORD_BUILD_SHA256'],
   ['Geyser-Spigot.jar', 'https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1358/downloads/spigot',
     '464c357ef558d2ce888eccbd999becede5089e9c6126eb51d51379a4aa18187a'],
@@ -19,7 +19,7 @@ const local = process.argv.includes('--local');
 async function download(url) {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(120000),
-    headers: {'User-Agent': 'Kord-crossplay/0.1 (https://www.getkord.co.uk)'}
+    headers: {'User-Agent': 'Kord-crossplay/0.2 (https://getkord.co.uk)'}
   });
   if (!response.ok) throw Error('Download failed with HTTP ' + response.status + ' at ' + url);
   return Buffer.from(await response.arrayBuffer());
@@ -38,7 +38,7 @@ await mkdir(join(folder,'plugins'));
 for (const [name,bytes] of verified) await writeFile(join(folder,'plugins',name),bytes,{flag:'wx'});
 await writeFile(join(folder,'SHA256SUMS'), files.map(([name,,hash]) => hash + '  plugins/' + name + '\n').join(''));
 await writeFile(join(folder,'README.txt'), [
-  'Kord 0.1.0 • Paper crossplay plugin kit',
+  'Kord 0.2.0 • Paper crossplay plugin kit',
   'For a single Paper server. Do not duplicate existing plugins or install these on a proxy.',
   '1. With the server stopped, copy the four JARs into its plugins folder.',
   '2. Start once to generate settings, then stop. Keep online-mode enabled.',
@@ -46,7 +46,7 @@ await writeFile(join(folder,'README.txt'), [
   '4. Check the configured Bedrock listener and host networking. The usual port is 19132.',
   '5. Start Paper. Run /kord status and /kord inspect <name> as an operator.',
   '6. Confirm a Java and a Bedrock player can join. Review checks in monitor mode before rollout.',
-  'Setup: https://www.getkord.co.uk/#crossplay',
+  'Setup: https://getkord.co.uk/#crossplay',
   'Current bridge requirements: https://geysermc.org/wiki/geyser/supported-versions/',
   'Geyser and Floodgate: https://geysermc.org/   ViaVersion: https://viaversion.com/'
 ].join('\n') + '\n');

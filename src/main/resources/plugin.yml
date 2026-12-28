@@ -4,7 +4,7 @@ main: uk.co.getkord.Kord
 api-version: '1.21.11'
 description: Server-side anti-cheat for Java and Bedrock crossplay
 softdepend: [floodgate, Geyser-Spigot, ViaVersion]
-website: https://www.getkord.co.uk
+website: https://getkord.co.uk
 author: vibecodrr
 commands:
   kordverify:

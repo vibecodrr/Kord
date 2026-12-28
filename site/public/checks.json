@@ -1,0 +1,554 @@
+[
+  {
+    "name": "PvP bots",
+    "group": "Combat",
+    "aliases": "fight bot, combat automation, duel bots",
+    "status": "Block",
+    "check": "PvPBot",
+    "description": "Pauses melee after repeated precise tracking with regular timing or rapid target switches. The first matching window prompts a review."
+  },
+  {
+    "name": "KillAura",
+    "group": "Combat",
+    "aliases": "killaura, force field, aura",
+    "status": "Partial",
+    "check": "MultiAura, FightDirection, PvPBot",
+    "description": "Cancels a third target in one tick and repeated strikes far off target. An aura that behaves like ordinary combat can still land hits."
+  },
+  {
+    "name": "Aim assist",
+    "group": "Combat",
+    "aliases": "aimbot, aim lock, smooth aim",
+    "status": "Review",
+    "check": "AimLock",
+    "description": "Flags repeated precision across changing target angles. Accuracy alone never pauses combat."
+  },
+  {
+    "name": "Reach",
+    "group": "Combat",
+    "aliases": "extended reach, long arms",
+    "status": "Block",
+    "check": "Reach",
+    "description": "Rejects attacks beyond the closest point of the target hitbox, allowing for weapon range and latency."
+  },
+  {
+    "name": "Hitbox expansion",
+    "group": "Combat",
+    "aliases": "hitboxes, hitbox hack",
+    "status": "Partial",
+    "check": "FightDirection",
+    "description": "Repeated Java attacks missing an expanded server hitbox are rejected. Bedrock touch controls skip this facing check by default."
+  },
+  {
+    "name": "Silent aim",
+    "group": "Combat",
+    "aliases": "back hit, reverse aura",
+    "status": "Partial",
+    "check": "BackHit, FightDirection",
+    "description": "Rejects attacks behind the player and repeated clear misses when facing checks apply. Small aim adjustments can look normal."
+  },
+  {
+    "name": "Through-wall hits",
+    "group": "Combat",
+    "aliases": "wall hit, walls, occluded combat",
+    "status": "Block",
+    "check": "WallInteract",
+    "description": "Cancels an attack when all sampled paths from the attacker’s eyes to the target are obstructed."
+  },
+  {
+    "name": "MultiAura",
+    "group": "Combat",
+    "aliases": "multiple targets, multi attack",
+    "status": "Block",
+    "check": "MultiAura",
+    "description": "Rejects attacks on a third distinct target within a single server tick. Ordinary sweep damage is separate."
+  },
+  {
+    "name": "Auto clicker",
+    "group": "Combat",
+    "aliases": "autoclicker, CPS, macro, clicker",
+    "status": "Partial",
+    "check": "AttackRate, SwingRate, ClickRhythm",
+    "description": "Limits attack and animation bursts. Reports unusually even swing timing for review. A regular click alone never proves automation."
+  },
+  {
+    "name": "Trigger bot",
+    "group": "Combat",
+    "aliases": "triggerbot, auto attack",
+    "status": "Partial",
+    "check": "PvPBot, AttackRate",
+    "description": "Catches some repeated locks and excess attack bursts. A single automated click within natural timing can look legitimate."
+  },
+  {
+    "name": "Anti-knockback",
+    "group": "Combat",
+    "aliases": "velocity, antikb, knockback reduction",
+    "status": "Review",
+    "check": "Velocity",
+    "description": "Reports repeated weak responses to strong melee impulses in open space on Java. Collisions and high latency can invalidate a sample."
+  },
+  {
+    "name": "Fast bow",
+    "group": "Combat",
+    "aliases": "bow spam, rapid bow",
+    "status": "Block",
+    "check": "FastBow",
+    "description": "Limits ordinary bow launch bursts. Loaded crossbows and multishot use different mechanics."
+  },
+  {
+    "name": "Fast throw",
+    "group": "Combat",
+    "aliases": "auto pot, snowball spam, pearl spam",
+    "status": "Block",
+    "check": "FastThrow",
+    "description": "Throttles bursts of snowballs, eggs, thrown potions and ender pearls from the same player."
+  },
+  {
+    "name": "Auto totem",
+    "group": "Combat",
+    "aliases": "autototem, automatic refill",
+    "status": "Review",
+    "check": "AutoTotem",
+    "description": "Reports repeated rapid offhand refills after a totem activates. Server kits can also restore items."
+  },
+  {
+    "name": "Critical hit automation",
+    "group": "Combat",
+    "aliases": "criticals, auto crit",
+    "status": "Partial",
+    "check": "Flight, Step",
+    "description": "Only abnormal movement is checked. The server cannot determine intent behind a correctly timed jump."
+  },
+  {
+    "name": "Crystal aura",
+    "group": "Combat",
+    "aliases": "auto crystal, anchor aura",
+    "status": "Partial",
+    "check": "UseRate, BlockReach, WallInteract",
+    "description": "Checks excessive block interaction and certain illegal target actions. No end-crystal-specific timing classification."
+  },
+  {
+    "name": "Bow aim assist",
+    "group": "Combat",
+    "aliases": "bow aimbot, trajectory",
+    "status": "Outside",
+    "check": "—",
+    "description": "The server sees a valid projectile direction. It cannot tell who or what chose an otherwise plausible aim point."
+  },
+  {
+    "name": "Auto shield",
+    "group": "Combat",
+    "aliases": "auto block, shield assist",
+    "status": "Outside",
+    "check": "—",
+    "description": "A correctly timed shield raise looks like a manual input. No dedicated shield reaction check."
+  },
+  {
+    "name": "Speed",
+    "group": "Movement",
+    "aliases": "speed hack, sprint boost",
+    "status": "Block",
+    "check": "Speed",
+    "description": "Applies a horizontal travel budget with extra room for short bursts, effects, fast surfaces and translated movement."
+  },
+  {
+    "name": "Flight",
+    "group": "Movement",
+    "aliases": "fly, airwalk, hover",
+    "status": "Block",
+    "check": "Flight",
+    "description": "Checks sustained unsupported movement and excessive lift. Returns the player to a checked position when possible."
+  },
+  {
+    "name": "Timer",
+    "group": "Movement",
+    "aliases": "tick speed, timer hack",
+    "status": "Block",
+    "check": "Timer",
+    "description": "Limits sustained excess position changes against server ticks. Only movement events reaching Paper are counted."
+  },
+  {
+    "name": "Bunny hop",
+    "group": "Movement",
+    "aliases": "bhop, strafe speed",
+    "status": "Partial",
+    "check": "Speed, Flight",
+    "description": "Checks excess horizontal displacement and repeated unsupported acceleration. Legitimate sprint jumping is allowed."
+  },
+  {
+    "name": "Air jump",
+    "group": "Movement",
+    "aliases": "double jump, high jump",
+    "status": "Block",
+    "check": "Flight",
+    "description": "Checks renewed ascent after falling and lift above the server jump allowance."
+  },
+  {
+    "name": "Step",
+    "group": "Movement",
+    "aliases": "step hack, instant climb",
+    "status": "Block",
+    "check": "Step",
+    "description": "Rejects large upward moves exceeding jump and step allowances on normal surfaces."
+  },
+  {
+    "name": "Phase",
+    "group": "Movement",
+    "aliases": "noclip, no clip, vclip",
+    "status": "Partial",
+    "check": "Phase, Step",
+    "description": "Tests the torso path through full opaque cubes during horizontal movement. Thin shapes and every vertical route are outside this check."
+  },
+  {
+    "name": "Water walking",
+    "group": "Movement",
+    "aliases": "jesus, liquid walk",
+    "status": "Block",
+    "check": "Flight",
+    "description": "Checks sustained unsupported motion just above water. Swimming and vehicles have separate exemptions."
+  },
+  {
+    "name": "No fall",
+    "group": "Movement",
+    "aliases": "nofall, fall reset",
+    "status": "Partial",
+    "check": "NoFall",
+    "description": "Can restore an observed mid-air fall-distance reset so vanilla handles landing. Bedrock defaults to review only."
+  },
+  {
+    "name": "No slow",
+    "group": "Movement",
+    "aliases": "noslow, item slowdown",
+    "status": "Review",
+    "check": "NoSlow",
+    "description": "Flags sustained high ground speed while using food or a shield. Unusual movement plugins may also trigger it."
+  },
+  {
+    "name": "Invalid rotations",
+    "group": "Movement",
+    "aliases": "bad pitch, derp, invalid move",
+    "status": "Block",
+    "check": "BadMove",
+    "description": "Cancels non-finite movement or impossible pitch reported through a move event."
+  },
+  {
+    "name": "Spider",
+    "group": "Movement",
+    "aliases": "wall climb, spider climb",
+    "status": "Partial",
+    "check": "Flight, Step",
+    "description": "Checks unsupported vertical lift. Actual ladders, climbable blocks and special movement are allowed."
+  },
+  {
+    "name": "Blink",
+    "group": "Movement",
+    "aliases": "lag switch, fake lag",
+    "status": "Partial",
+    "check": "Speed, Timer",
+    "description": "Checks movement that exceeds burst allowances. Silence and network jitter alone are never treated as proof."
+  },
+  {
+    "name": "Elytra flight cheats",
+    "group": "Movement",
+    "aliases": "elytra fly, glide speed",
+    "status": "Review",
+    "check": "GlideSpeed",
+    "description": "Reports sustained extreme horizontal glide speeds. Allows for recent boosts. Special flight plugins can also trigger this signal."
+  },
+  {
+    "name": "Vehicle flight",
+    "group": "Movement",
+    "aliases": "boat fly, entity speed, mount fly",
+    "status": "Review",
+    "check": "BoatFlight",
+    "description": "Reports the driver of an airborne boat that holds altitude or climbs for 30 ticks. Other mounts are outside this check."
+  },
+  {
+    "name": "Fast swim",
+    "group": "Movement",
+    "aliases": "dolphin, liquid speed",
+    "status": "Review",
+    "check": "SwimSpeed",
+    "description": "Reports sustained extreme horizontal water speed. Skips Dolphin’s Grace, Speed and recent Riptide boosts."
+  },
+  {
+    "name": "Anti-AFK",
+    "group": "Movement",
+    "aliases": "anti idle, anti kick",
+    "status": "Outside",
+    "check": "—",
+    "description": "Occasional ordinary movements cannot reliably establish whether someone is away."
+  },
+  {
+    "name": "Freecam interactions",
+    "group": "Building",
+    "aliases": "free cam, detached camera",
+    "status": "Partial",
+    "check": "Freecam, BlockReach",
+    "description": "Checks reach and visibility from the player’s real eyes. A camera that only views received world data is invisible to the server."
+  },
+  {
+    "name": "Block reach",
+    "group": "Building",
+    "aliases": "long distance placement, remote chest",
+    "status": "Block",
+    "check": "BlockReach",
+    "description": "Rejects block use, mining and placement against a block beyond the interaction allowance."
+  },
+  {
+    "name": "Scaffold",
+    "group": "Building",
+    "aliases": "auto bridge, scaffoldwalk",
+    "status": "Partial",
+    "check": "Scaffold",
+    "description": "Rejects repeated rapid underfoot bridging while looking away on Java. The facing rule is off by default for touch controls."
+  },
+  {
+    "name": "Tower",
+    "group": "Building",
+    "aliases": "auto pillar, tower scaffold",
+    "status": "Review",
+    "check": "Tower",
+    "description": "Reports consecutive rapid upward placements beneath a player. The movement and placement budgets still apply."
+  },
+  {
+    "name": "Fast place",
+    "group": "Building",
+    "aliases": "fastplace, printer, builder macro",
+    "status": "Block",
+    "check": "FastPlace",
+    "description": "Limits placement bursts. It cannot identify a schematic that is placed at normal speed."
+  },
+  {
+    "name": "Fast break",
+    "group": "Building",
+    "aliases": "fast mine, speed mine, instant mine",
+    "status": "Block",
+    "check": "FastBreak",
+    "description": "Compares a matching mining start and break with the server’s tool-aware speed. Instant breaks remain allowed."
+  },
+  {
+    "name": "Nuker",
+    "group": "Building",
+    "aliases": "area mine, mass break",
+    "status": "Block",
+    "check": "Nuker",
+    "description": "Limits bursts of block breaks. Tool speed and reach are checked independently."
+  },
+  {
+    "name": "Through-wall mining",
+    "group": "Building",
+    "aliases": "ghost hand, ghosthand",
+    "status": "Block",
+    "check": "Freecam",
+    "description": "Cancels actions on a fully obstructed block when none of its sampled points are exposed."
+  },
+  {
+    "name": "Use spam",
+    "group": "Building",
+    "aliases": "auto interact, rapid lever",
+    "status": "Block",
+    "check": "UseRate",
+    "description": "Limits main-hand right-click bursts against blocks."
+  },
+  {
+    "name": "Ore seeking",
+    "group": "Building",
+    "aliases": "xray, x-ray, cave finder",
+    "status": "Review",
+    "check": "OreTrail",
+    "description": "Reports five separated diamond ore or ancient debris finds with little intervening mining. Caves and pre-exposed ore can do this too."
+  },
+  {
+    "name": "Ore concealment",
+    "group": "Building",
+    "aliases": "anti xray, ore esp, resource pack",
+    "status": "Optional",
+    "check": "Paper Anti-Xray",
+    "description": "Use the bundled Overworld preset with Paper to obscure ore locations in outgoing chunks. Kord never rewrites world settings."
+  },
+  {
+    "name": "Auto tool",
+    "group": "Building",
+    "aliases": "autotool, tool switch",
+    "status": "Outside",
+    "check": "—",
+    "description": "Picking an effective tool is legal. The mining check uses server break speed and does not identify who selected the tool."
+  },
+  {
+    "name": "Pathfinding miners",
+    "group": "Building",
+    "aliases": "baritone, auto mine, tunneller",
+    "status": "Partial",
+    "check": "FastBreak, Nuker, OreTrail",
+    "description": "Checks mining speed, bursts and unusual ore routes. Ordinary pathfinding and legal digging can be indistinguishable from manual play."
+  },
+  {
+    "name": "Fast eat",
+    "group": "Inventory",
+    "aliases": "fasteat, fast drink, fast use",
+    "status": "Block",
+    "check": "FastUse",
+    "description": "Cancels consumption completed far earlier than the server item duration when active use timing is available."
+  },
+  {
+    "name": "Chest stealer",
+    "group": "Inventory",
+    "aliases": "cheststealer, auto loot",
+    "status": "Partial",
+    "check": "ChestTransfer, InventoryRate",
+    "description": "Limits rapid shift transfers from containers and overall inventory clicks. Slower automation can look manual."
+  },
+  {
+    "name": "Inventory macros",
+    "group": "Inventory",
+    "aliases": "auto armour, auto armor, sorter",
+    "status": "Partial",
+    "check": "InventoryRate",
+    "description": "Limits click bursts without guessing whether a normal inventory action was scripted."
+  },
+  {
+    "name": "Offhand spam",
+    "group": "Inventory",
+    "aliases": "hand swap, switch spam",
+    "status": "Block",
+    "check": "HandSwap",
+    "description": "Throttles repeated main-hand and offhand swaps."
+  },
+  {
+    "name": "Drop spam",
+    "group": "Inventory",
+    "aliases": "item flood, fast drop",
+    "status": "Block",
+    "check": "DropRate",
+    "description": "Cancels player item drops exceeding a short burst allowance."
+  },
+  {
+    "name": "Auto fishing",
+    "group": "Inventory",
+    "aliases": "autofish, fishing bot",
+    "status": "Review",
+    "check": "AutoFish",
+    "description": "Reports five almost immediate catches matched to actual bite events on the same hook per catch."
+  },
+  {
+    "name": "Inventory move",
+    "group": "Inventory",
+    "aliases": "invwalk, inventory walk",
+    "status": "Review",
+    "check": "InventoryMove",
+    "description": "Reports sustained ground travel while repeatedly clicking in an open storage container on Java. Skips Bedrock controls and personal inventories."
+  },
+  {
+    "name": "Item duplication",
+    "group": "Inventory",
+    "aliases": "dupe, duplicate items",
+    "status": "Outside",
+    "check": "—",
+    "description": "Kord does not verify inventory transactions or fix game and plugin bugs. Keep Paper and inventory plugins updated."
+  },
+  {
+    "name": "Login floods",
+    "group": "Bots",
+    "aliases": "join bot, reconnect spam",
+    "status": "Block",
+    "check": "Bot guard",
+    "description": "Temporarily refuses excess login attempts per network and across the server. Shared public networks may need tuning."
+  },
+  {
+    "name": "Distributed bots",
+    "group": "Bots",
+    "aliases": "alt swarm, botnet, mass join",
+    "status": "Partial",
+    "check": "Join check",
+    "description": "During join spikes, asks newcomers to choose a word using Java chat or a Bedrock form. Clients that answer correctly can proceed."
+  },
+  {
+    "name": "Chat spam",
+    "group": "Bots",
+    "aliases": "spambot, repeated text",
+    "status": "Block",
+    "check": "Bot guard",
+    "description": "Throttles bursts and repeated long messages. Common short greetings are excluded from duplicate matching."
+  },
+  {
+    "name": "Coordinated advertising",
+    "group": "Bots",
+    "aliases": "ad bots, copy spam",
+    "status": "Block",
+    "check": "Bot guard",
+    "description": "Checks normalised long messages across accounts in a short window and suppresses matching campaigns."
+  },
+  {
+    "name": "Command spam",
+    "group": "Bots",
+    "aliases": "command flood, macro spam",
+    "status": "Block",
+    "check": "Commands",
+    "description": "Throttles rapid player commands. This does not inspect command intent."
+  },
+  {
+    "name": "Automated farming",
+    "group": "Bots",
+    "aliases": "farm bot, crop bot, macro farming",
+    "status": "Partial",
+    "check": "FastPlace, Nuker, AutoFish",
+    "description": "Checks bursts and some repeated fishing reactions. Routine harvesting at normal rates can look legitimate."
+  },
+  {
+    "name": "Network flooding",
+    "group": "Bots",
+    "aliases": "packet flood, DDoS",
+    "status": "Outside",
+    "check": "—",
+    "description": "Kord runs after traffic reaches Paper. Use suitable upstream protection and server limits for network floods."
+  },
+  {
+    "name": "Player ESP",
+    "group": "Visibility",
+    "aliases": "wallhack, tracers, radar",
+    "status": "Optional",
+    "check": "freecam.conceal-players",
+    "description": "Optional concealment hides eligible players behind opaque walls within a limited radius. Nearby, exposed and already known positions can remain visible."
+  },
+  {
+    "name": "Storage ESP",
+    "group": "Visibility",
+    "aliases": "chest esp, container finder",
+    "status": "Outside",
+    "check": "—",
+    "description": "Kord cannot erase block data already sent to the client. It still checks remote and through-wall interactions."
+  },
+  {
+    "name": "Fullbright",
+    "group": "Visibility",
+    "aliases": "gamma, night vision, brightness",
+    "status": "Outside",
+    "check": "—",
+    "description": "Brightness changes happen on the client and do not create a unique server action."
+  },
+  {
+    "name": "Name tags",
+    "group": "Visibility",
+    "aliases": "nametags, health overlay",
+    "status": "Outside",
+    "check": "—",
+    "description": "Changing how legitimate entity information is displayed does not produce a reliable server signal."
+  },
+  {
+    "name": "Zoom and camera overlays",
+    "group": "Visibility",
+    "aliases": "zoom, minimap, waypoint, perspective",
+    "status": "Outside",
+    "check": "—",
+    "description": "Local rendering and saved waypoints cannot be verified from ordinary gameplay events."
+  },
+  {
+    "name": "No visual effects",
+    "group": "Visibility",
+    "aliases": "no fog, no weather, no hurt cam",
+    "status": "Outside",
+    "check": "—",
+    "description": "Removing client-side effects does not change the server’s observable world state."
+  }
+]

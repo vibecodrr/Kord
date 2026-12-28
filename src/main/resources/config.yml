@@ -22,11 +22,20 @@ movement:
   velocity-grace: 15
   # Preserve observed fall distance when the client resets it in mid-air.
   protect-falls: true
+  # Advisory checks for sustained glide, swim, airborne boat and container movement.
+  travel-review: true
 combat:
   enabled: true
   # Extra blocks beyond the server's interaction attribute, plus bounded latency allowance.
   reach-margin: 0.18
   attacks-per-second: 18
+  # Require repeated, accurate tracking and regular intervals or rapid target switches.
+  pvp-bots: true
+  # Only player-versus-player melee is paused. Set 0 for advisory bot checks.
+  pvp-hold-ticks: 30
+  check-direction: true
+  projectile-bursts: true
+  knockback-review: true
 interaction:
   enabled: true
   reach-margin: 0.20
@@ -35,6 +44,10 @@ interaction:
   inventory-clicks-per-second: 30
   # Compares observed mining progress with the server's tool-aware break speed.
   fast-break: true
+  # Additional timing and automation checks. Ore, fishing and totem signals are advisory.
+  use-timing: true
+  scaffold: true
+  automation-review: true
 freecam:
   # Reach and through-wall checks are independent of optional player concealment.
   line-of-sight: true

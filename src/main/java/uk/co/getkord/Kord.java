@@ -58,6 +58,7 @@ public class Kord extends JavaPlugin implements Listener {
         manager.registerEvents(movement, this);
         manager.registerEvents(challenges, this);
         manager.registerEvents(new Actions(this), this);
+        manager.registerEvents(new ExtraActions(this), this);
         getServer().getScheduler().runTaskTimer(this, this::sample, 1L, 1L);
         getLogger().info("Kord active in " + mode() + " mode.");
     }
@@ -73,7 +74,7 @@ public class Kord extends JavaPlugin implements Listener {
         policy = new Policy(next, new BotGuard(next));
         challenges.reset();
         lastJoins = lastMessages = 0;
-        for (Player p : Bukkit.getOnlinePlayers()) session(p).resetMotion(tick + 20);
+        for (Player p : Bukkit.getOnlinePlayers()) session(p).resetContext(tick + 20);
     }
 
     @Override public void onDisable() {
@@ -180,7 +181,7 @@ public class Kord extends JavaPlugin implements Listener {
         Player p = event.getPlayer();
         Session s = session(p);
         s.bridge = crossplay.identify(p.getUniqueId());
-        s.resetMotion(tick + 30);
+        s.resetContext(tick + 30);
         challenges.join(p, tick, rules());
     }
     @EventHandler public void onQuit(PlayerQuitEvent event) {
@@ -206,6 +207,9 @@ public class Kord extends JavaPlugin implements Listener {
                 send(who, challenges.summary());
                 long count = sessions.values().stream().filter(Session::bedrock).count();
                 send(who, crossplay.status() + " • " + count + " Bedrock, " + (sessions.size() - count) + " Java");
+                send(who, "PvP bot checks " + (!rules().combat() || !rules().pvp().bots() ? "off"
+                        : !rules().enforce() || rules().pvp().hold() == 0 ? "review only"
+                        : "on • " + rules().pvp().hold() + " tick melee pause"));
             }
             case "alerts" -> {
                 if (who instanceof Player p) {
@@ -221,6 +225,8 @@ public class Kord extends JavaPlugin implements Listener {
                 } else {
                     Session s = session(p);
                     send(who, p.getName() + " • " + s.edition() + " • " + p.getPing() + " ms • " + s.flags + " gameplay flags");
+                    if (s.pvp.evidence() != null) send(who, "Last PvP window • " + s.pvp.evidence().describe());
+                    if (s.pvp.remaining(tick) > 0) send(who, "Melee pause • " + s.pvp.remaining(tick) + " ticks left");
                     for (var note : s.notes()) send(who, (tick - note.tick()) / 20 + "s ago • " + note.text());
                 }
             }

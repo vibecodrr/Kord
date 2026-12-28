@@ -1,12 +1,13 @@
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import './art.mjs';
+import './generate.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const target = join(root,'site','public','downloads');
-const filename = 'Kord-0.1.0.jar';
+const filename = 'Kord-0.2.0.jar';
 const path = join(root, 'target', filename);
 const hash = createHash('sha256').update(readFileSync(path)).digest('hex');
 const line = hash + '  ' + filename + '\n';
@@ -15,6 +16,23 @@ writeFileSync(path + '.sha256', line);
 copyFileSync(path, join(target, filename));
 copyFileSync(path + '.sha256', join(target, filename + '.sha256'));
 copyFileSync(join(root,'src','main','resources','config.yml'), join(target,'config.yml'));
+copyFileSync(join(root,'presets','overworld-anti-xray.yml'), join(target,'overworld-anti-xray.yml'));
 const setup = readFileSync(join(root,'tools','prepare-crossplay.mjs'),'utf8');
 writeFileSync(join(target,'kord-crossplay.mjs'),setup.replace('KORD_BUILD_SHA256',hash));
 console.log(line.trim());
+
+// Keep old download links valid when deploying from a clean checkout.
+if (process.argv.includes('--with-archive')) {
+  const name = 'Kord-0.1.0.jar';
+  const pinned = '285ee1bfcf7434b9a26ded4a198f50aba2b6a29082382e3693d716be158c907b';
+  const file = join(target, name);
+  if (!existsSync(file)) {
+    const response = await fetch('https://getkord.co.uk/downloads/' + name, {signal: AbortSignal.timeout(20000)});
+    if (!response.ok) throw Error('Restore ' + name + ' from GitHub Releases before deploying');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (createHash('sha256').update(bytes).digest('hex') !== pinned) throw Error('Unexpected archive download');
+    writeFileSync(file,bytes,{flag:'wx'});
+  }
+  if (createHash('sha256').update(readFileSync(file)).digest('hex') !== pinned) throw Error('Incorrect archive digest');
+  writeFileSync(file+'.sha256',pinned+'  '+name+'\n');
+}
