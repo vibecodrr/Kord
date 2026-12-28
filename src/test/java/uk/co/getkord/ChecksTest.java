@@ -57,17 +57,42 @@ class ChecksTest {
 
     @Test void sprintJumpsAndBatchedMovesFitBudget() {
         Motion motion = new Motion();
-        for (int i = 0; i < 1000; i++) assertTrue(motion.travel(i, .36, .405));
-        for (int i = 0; i < 4; i++) assertTrue(motion.travel(1005, .4, .405));
-        assertFalse(motion.travel(1005, .4, .405));
+        for (int i = 0; i < 1000; i++) assertTrue(motion.horizontal(i, .36, .405, false));
+        for (int i = 0; i < 8; i++) assertTrue(motion.horizontal(1005, .4, .405, false));
+        assertFalse(motion.horizontal(1005, .4, .405, false));
     }
 
     @Test void sustainedSpeedAndLargeStepsBlocked() {
         Motion motion = new Motion();
-        assertFalse(motion.travel(0, 1.7, .405));
+        assertFalse(motion.horizontal(0, 1.7, .405, false));
         int blocked = 0;
-        for (int i = 0; i < 100; i++) if (!motion.travel(i, .62, .405)) blocked++;
+        for (int i = 0; i < 100; i++) if (!motion.horizontal(i, .62, .405, false)) blocked++;
         assertTrue(blocked > 25);
+    }
+
+    @Test void recordedWalkAndSprintStepsCopeWithSlowTicksWithoutDoublingCredit() {
+        for (boolean bedrock : new boolean[]{false, true}) {
+            Motion motion = new Motion();
+            for (int i=0; i<500; ++i) {
+                long time = motion.elapsed(i / 2, i / 6 * 300L);
+                assertTrue(motion.horizontal(time, bedrock ? .22 : .32, .405, bedrock));
+                assertTrue(time <= i);
+            }
+            assertFalse(motion.horizontal(500, 2, .405, bedrock));
+        }
+    }
+
+    @Test void onlyRecentlyMovingVictimsGetLimitedReachCompensation() {
+        var history = new TargetHistory();
+        var eye = new Vector(0,1.62,0);
+        var old = new BoundingBox(-.3,0,3,.3,1.8,3.6);
+        var current = old.clone().shift(0,0,.7);
+        history.record(30, old);
+        history.record(31, current);
+        assertEquals(3.3,history.closest(eye,current,3.7,70,32),.0001);
+        assertEquals(3.7,history.closest(eye,current,3.7,70,37));
+        history.clear();
+        assertEquals(3.7,history.closest(eye,current,3.7,70,32));
     }
 
     @Test void rateCannotBeRefilledByStaleTimestamps() {

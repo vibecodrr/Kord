@@ -62,7 +62,10 @@ bots:
   logins-global: 90
   # Starting with this many joins in 200 ticks, ask each new arrival to
   # select a word within 45 seconds. Use 0 to disable the prompt.
-  challenge-at: 15
+  challenge-at: 6
+  # Request verification earlier for concentrated joins. Use 0 to disable this rule.
+  # Setting challenge-at to 0 disables both automatic join rules.
+  challenge-per-address: 3
   messages-per-10s: 8
   duplicate-senders: 4
   commands-per-second: 8

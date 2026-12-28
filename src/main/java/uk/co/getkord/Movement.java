@@ -39,7 +39,8 @@ final class Movement implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void teleport(PlayerTeleportEvent event) {
-        plugin.session(event.getPlayer()).resetContext(plugin.tick() + 12);
+        Session s = plugin.session(event.getPlayer());
+        if (!s.correcting) s.resetContext(plugin.tick() + 12);
     }
 
     @EventHandler public void respawn(PlayerRespawnEvent event) {
@@ -59,6 +60,7 @@ final class Movement implements Listener {
     public void velocity(PlayerVelocityEvent event) {
         if (event.getVelocity().lengthSquared() < .015) return;
         var s = plugin.session(event.getPlayer());
+        if (s.correcting || s.recovering || s.lastCorrection + 2 >= plugin.tick()) return;
         s.travel.pause(plugin.tick() + Math.max(20, plugin.rules().velocityGrace()));
         s.resetMotion(Math.max(s.graceUntil, plugin.tick() + plugin.rules().velocityGrace()));
         Player p = event.getPlayer();
@@ -86,8 +88,20 @@ final class Movement implements Listener {
         }
         if (!event.hasChangedPosition()) return;
         Session s = plugin.session(p);
-        if (s.graceUntil > plugin.tick() || mobile(p)) return;
-        if (!s.patterns.move(plugin.tick(), s.bedrock())
+        if (mobile(p)) return;
+        // A client can land and jump between two scheduler samples. Confirm
+        // the origin against server collisions instead of trusting onGround.
+        if (s.motion.airborne() || s.recovering || s.ground == null) {
+            if (supported(p, from) && !p.collidesAt(from)) anchor(s, from, plugin.tick());
+        }
+        if (s.recovering && plugin.rules().enforce()) {
+            if (to.getY() >= from.getY() || Math.hypot(to.getX()-from.getX(),to.getZ()-from.getZ()) > .15)
+                event.setCancelled(true);
+            return;
+        }
+        if (s.graceUntil > plugin.tick()) return;
+        long elapsed = s.motion.elapsed(plugin.tick(), Kord.millis());
+        if (!s.patterns.move(elapsed, s.bedrock())
                 && plugin.block(p, "Timer", "sustained excess position updates")) {
             event.setCancelled(true);
             return;
@@ -113,8 +127,8 @@ final class Movement implements Listener {
         if (s.noSlow.test(using && horizontal > allowance * .50 && Math.abs(dy) < .01 && floor.isSolid()
                 && s.surfaceUntil <= plugin.tick(), plugin.tick(), 2, 9))
             plugin.note(p, "NoSlow", "sustained ground speed while eating or shielding", "review");
-        if (!s.motion.travel(plugin.tick(), horizontal, allowance)) {
-            if (plugin.block(p, "Speed", String.format(Locale.ROOT, "%.2f blocks in one move", horizontal)))
+        if (!s.motion.horizontal(elapsed, horizontal, allowance, s.bedrock())) {
+            if (plugin.block(p, "Speed", String.format(Locale.ROOT, "travel budget exceeded (%.2f blocks/tick)", allowance)))
                 event.setCancelled(true);
             return;
         }
@@ -178,6 +192,52 @@ final class Movement implements Listener {
                 body.getMaxX(), body.getMinY() + .001, body.getMaxZ());
     }
 
+    private static boolean supported(Player p, Location at) {
+        if (at.getWorld() != p.getWorld() || !p.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4))
+            return false;
+        BoundingBox body = p.getBoundingBox();
+        return p.wouldCollideUsing(supportBox(body).shift(at.getX() - body.getCenterX(),
+                at.getY() - body.getMinY(), at.getZ() - body.getCenterZ()));
+    }
+
+    private static void anchor(Session s, Location point, long tick) {
+        s.ground = point.clone();
+        s.landingAt = tick;
+        s.recovering = false;
+        s.motion.observe(point.getY(), true, false, 0, 0);
+    }
+
+    private void correct(Player p, Session s, Location here, long tick, String reason) {
+        Location ground = s.ground;
+        s.correcting = true;
+        s.lastCorrection = tick;
+        try {
+            if (ground != null && supported(p, ground) && !p.collidesAt(ground)
+                    && !ground.getBlock().isLiquid() && ground.getBlock().getType() != Material.FIRE) {
+                Location back = ground.clone();
+                back.setYaw(here.getYaw());
+                back.setPitch(here.getPitch());
+                if (p.teleport(back, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
+                    Location actual = p.getLocation();
+                    if (actual.getWorld() == back.getWorld() && actual.distanceSquared(back) < .01) {
+                        s.resetMotion(tick);
+                        anchor(s, actual, tick);
+                        s.returns++;
+                        plugin.note(p, "Flight", reason, "returned to ground");
+                        return;
+                    }
+                }
+            }
+            // A client can ignore velocity. Keep rejecting level or upward
+            // position changes until a real landing, even if teleport was vetoed.
+            s.recovering = true;
+            p.setVelocity(new Vector(0, -.45, 0));
+            plugin.note(p, "Flight", reason, "descent required");
+        } finally {
+            s.correcting = false;
+        }
+    }
+
     private void travel(Player p, Session s, long tick) {
         if (!s.travel.watching(tick) || Kord.exempt(p) || p.isDead() || p.getPing() > 180
                 || p.getAllowFlight() || p.isFlying() || p.isRiptiding() || !p.hasGravity()) return;
@@ -216,6 +276,7 @@ final class Movement implements Listener {
     void sample(Player p) {
         Session s = plugin.session(p);
         long tick = plugin.tick();
+        if (s.ground != null && tick - s.landingAt > 400) s.ground = null;
         if (plugin.rules().travelReview() && tick % 5 == 0) travel(p, s, tick);
         if (s.impulse != null) {
             Impulse impulse = s.impulse;
@@ -230,12 +291,18 @@ final class Movement implements Listener {
                 s.impulse = null;
             }
         }
-        if (s.graceUntil > tick) return;
         if (Kord.exempt(p) || mobile(p)) {
-            s.resetMotion(tick + 5);
+            if (p.isInsideVehicle() || p.getAllowFlight() || p.isGliding() || p.isFlying() || Kord.exempt(p))
+                s.ground = null;
+            s.recovering = false;
+            if (s.graceUntil <= tick) s.resetMotion(tick + 5);
             return;
         }
         Location here = p.getLocation();
+        if (s.graceUntil > tick) {
+            if (supported(p, here) && !p.collidesAt(here)) anchor(s, here, tick);
+            return;
+        }
         if (here.getY() < p.getWorld().getMinHeight()) {
             s.resetMotion(tick + 5);
             return;
@@ -247,19 +314,22 @@ final class Movement implements Listener {
         }
         // Server-side collision at the feet, independent of the onGround bit.
         BoundingBox body = p.getBoundingBox();
-        boolean grounded = p.wouldCollideUsing(supportBox(body));
+        boolean grounded = p.wouldCollideUsing(supportBox(body)) && !p.collidesAt(here);
         double gravity = Geometry.attribute(p, Attribute.GRAVITY, .08);
         if (gravity < .05) {
             s.resetMotion(tick + 5);
             return;
         }
-        int hover = plugin.rules().hoverTicks() + (s.bedrock() ? plugin.rules().bedrock().hover() : 0);
-        var fault = s.motion.observe(here.getY(), grounded, floor == Material.WATER,
-                grounded ? 0 : riseLimit(p), hover);
         if (grounded) {
-            s.ground = here;
+            anchor(s, here, tick);
             return;
         }
+        if (s.recovering) {
+            if (tick - s.lastCorrection >= 8) correct(p, s, here, tick, "waiting for support");
+            return;
+        }
+        int hover = plugin.rules().hoverTicks() + (s.bedrock() ? plugin.rules().bedrock().hover() : 0);
+        var fault = s.motion.observe(here.getY(), false, floor == Material.WATER, riseLimit(p), hover);
         if (plugin.rules().protectFalls() && s.motion.descent() > 3.5 && p.getFallDistance() < .1f) {
             // Only restore the observed distance. Vanilla handles landing, gear and damage.
             if (s.bedrock() && !plugin.rules().bedrock().restoreFalls())
@@ -268,22 +338,12 @@ final class Movement implements Listener {
                 p.setFallDistance((float) s.motion.descent());
         }
         if (fault == Motion.Fault.NONE) return;
-        boolean enforce = plugin.block(p, "Flight", fault.name().toLowerCase(Locale.ROOT));
-        Location ground = s.ground;
-        if (!enforce) {
+        String reason = fault.name().toLowerCase(Locale.ROOT);
+        if (!plugin.rules().enforce()) {
+            plugin.note(p, "Flight", reason, "observed");
             s.resetMotion(tick + 5);
             return;
         }
-        if (ground != null && ground.getWorld() == here.getWorld()
-                && ground.getWorld().isChunkLoaded(ground.getBlockX() >> 4, ground.getBlockZ() >> 4)
-                && p.wouldCollideUsing(supportBox(body).shift(ground.toVector().subtract(here.toVector())))
-                && !p.collidesAt(ground)) {
-            ground.setYaw(here.getYaw());
-            ground.setPitch(here.getPitch());
-            if (p.teleport(ground, PlayerTeleportEvent.TeleportCause.PLUGIN)) return;
-        }
-        // No safe return point after spawning or when another plugin vetoed the move.
-        p.setVelocity(new Vector(0, -.45, 0));
-        s.resetMotion(tick + 5);
+        correct(p, s, here, tick, reason);
     }
 }

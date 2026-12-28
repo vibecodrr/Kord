@@ -43,11 +43,17 @@ final class Actions implements Listener {
         Entity target = event.getAttacked();
         Session s = plugin.session(p);
         long tick = plugin.tick();
+        if (target instanceof Player && plugin.rules().pvp().bots() && plugin.rules().enforce()
+                && s.pvp.remaining(tick) > 0) {
+            event.setCancelled(true);
+            return;
+        }
         if (!s.attacks.event(tick, plugin.rules().attacks())) {
             if (plugin.block(p, "AttackRate", "attack burst")) event.setCancelled(true);
             return;
         }
         if (s.tooManyTargets(target.getUniqueId(), tick)) {
+            if (target instanceof Player victim) combat.impossible(p, victim);
             if (plugin.block(p, "MultiAura", "three targets in a tick")) event.setCancelled(true);
             return;
         }
@@ -80,9 +86,15 @@ final class Actions implements Listener {
             }
         }
         limit += plugin.reachPadding(p);
+        if (attack && target instanceof Player victim && distance > limit) {
+            distance = plugin.session(victim).targets.closest(eye.toVector(), box, distance, p.getPing(), plugin.tick());
+            if (distance > limit + .45) combat.impossible(p, victim);
+        }
         if (distance > limit) return tooFar(p, "Reach", distance, limit);
-        if ((attack || plugin.rules().sight()) && plugin.checkFacing(p) && distance > 1.25 && Geometry.behind(eye, box))
+        if ((attack || plugin.rules().sight()) && plugin.checkFacing(p) && distance > 1.25 && Geometry.behind(eye, box)) {
+            if (attack && target instanceof Player victim) combat.impossible(p, victim);
             return plugin.block(p, attack ? "BackHit" : "Freecam", "target behind player");
+        }
         if (plugin.rules().sight() && distance > .25 && !Geometry.visible(eye, box, null, false))
             return plugin.block(p, "WallInteract", "entity behind collision shape");
         return false;

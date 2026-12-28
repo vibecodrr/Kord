@@ -7,7 +7,7 @@ import './generate.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const target = join(root,'site','public','downloads');
-const filename = 'Kord-0.2.0.jar';
+const filename = 'Kord-0.2.1.jar';
 const path = join(root, 'target', filename);
 const hash = createHash('sha256').update(readFileSync(path)).digest('hex');
 const line = hash + '  ' + filename + '\n';
@@ -22,13 +22,14 @@ writeFileSync(join(target,'kord-crossplay.mjs'),setup.replace('KORD_BUILD_SHA256
 console.log(line.trim());
 
 // Keep old download links valid when deploying from a clean checkout.
-if (process.argv.includes('--with-archive')) {
-  const name = 'Kord-0.1.0.jar';
-  const pinned = '285ee1bfcf7434b9a26ded4a198f50aba2b6a29082382e3693d716be158c907b';
+if (process.argv.includes('--with-archive')) for (const [name,pinned] of [
+  ['Kord-0.1.0.jar','285ee1bfcf7434b9a26ded4a198f50aba2b6a29082382e3693d716be158c907b'],
+  ['Kord-0.2.0.jar','54ca06708beef66d0a4c089c49c668194b2006b35b686176d67366cc7d32a89e']
+]) {
   const file = join(target, name);
   if (!existsSync(file)) {
     const response = await fetch('https://getkord.co.uk/downloads/' + name, {signal: AbortSignal.timeout(20000)});
-    if (!response.ok) throw Error('Restore ' + name + ' from GitHub Releases before deploying');
+    if (!response.ok) throw Error('Restore ' + name + ' from a verified archive before deploying');
     const bytes = Buffer.from(await response.arrayBuffer());
     if (createHash('sha256').update(bytes).digest('hex') !== pinned) throw Error('Unexpected archive download');
     writeFileSync(file,bytes,{flag:'wx'});

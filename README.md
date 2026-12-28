@@ -2,9 +2,9 @@
 
 Server-side anti-cheat for Java and Bedrock crossplay on Paper. Kord checks actions as players perform them. Staff can inspect recent evidence and switch to monitoring before changing enforcement settings.
 
-[Website](https://getkord.co.uk) · [Download Kord 0.2.0](https://getkord.co.uk/downloads/Kord-0.2.0.jar) · [SHA-256](https://getkord.co.uk/downloads/Kord-0.2.0.jar.sha256) · [Default settings](src/main/resources/config.yml)
+[Website](https://getkord.co.uk) · [Download Kord 0.2.1](https://getkord.co.uk/downloads/Kord-0.2.1.jar) · [SHA-256](https://getkord.co.uk/downloads/Kord-0.2.1.jar.sha256) · [Default settings](src/main/resources/config.yml)
 
-**Early access.** The automated suite runs against the Paper 1.21.11 and 26.3 APIs with MockBukkit. Live multiplayer behaviour, performance under load and third-party plugin compatibility still need field testing. A server cannot see every client modification. Treat flags as evidence for review.
+**Early access.** Reports from 0.2.0 included false positives and players continuing to fly after alerts. The 0.2.1 changes have automated coverage on the Paper 1.21.11 and 26.3 APIs with MockBukkit. Field testing is still needed on a running server. A server cannot see every client modification. Treat flags as evidence for review.
 
 ## Install
 
@@ -15,7 +15,7 @@ Server-side anti-cheat for Java and Bedrock crossplay on Paper. Kord checks acti
 
 Use standard Paper. Bedrock players connect through Geyser. Kord uses the main server thread for world access. Native Bedrock Dedicated Server and Folia are outside the supported architecture. See the [Paper runtime table](https://docs.papermc.io/paper/getting-started/).
 
-1. Start on a staging server. Stop it, remove any older Kord JAR, copy `Kord-0.2.0.jar` to `plugins/` and start the server.
+1. Start on a staging server. Stop it, remove any older Kord JAR, copy `Kord-0.2.1.jar` to `plugins/` and start the server.
 2. Run `/kord status` as an operator. The default mode is `enforce`. To observe traffic without intervention, set `mode: monitor` in `plugins/Kord/config.yml` and run `/kord reload`. To start in monitor mode immediately, put the edited [config](src/main/resources/config.yml) there before the first launch.
 3. Review the [staging checklist](docs/validation.md) with your normal movement plugins, proxy and gameplay rules. Retest after server upgrades.
 4. To remove Kord, stop the server, remove the JAR and start again. Kord leaves its config in place.
@@ -41,16 +41,23 @@ The [coverage catalogue](docs/coverage.md) and [searchable cheat index](https://
 
 Kord never issues a permanent ban. Enforcement cancels actions, corrects movement, temporarily refuses excess logins and can disconnect players who fail a join check. The plugin has no external service dependency or analytics.
 
+### Flight and movement
+
+Kord checks collisions under the player's feet, including during spawn grace and between scheduler samples. It records the last supported position. A correction counts as a return only after the server confirms the destination. If there is no valid point or a teleport fails, Kord requests descent and restricts further upward and level travel until landing. A normal jump, authorised flight, special movement and falling all need separate handling.
+
+`/kord inspect <player>` reports confirmed returns, whether movement checks are active or exempt and recent evidence. Look for **returned to ground**, **descent required** or **observed**. At low tick rates the movement budget uses elapsed time to tolerate several position updates in one tick.
+
 ### PvP bot detection
 
 [Compare the example duels](https://getkord.co.uk/#pvp) or inspect the [detector](src/main/java/uk/co/getkord/PvpDetector.java). Kord compares the attacker’s eye direction with the other player’s head or hitbox centre. It samples player melee in groups of 12 distinct attack ticks. Very close targets, long gaps, high ping and stalled ticks can invalidate the evidence.
 
 - Accurate tracking over changing angles can raise an `AimLock` review. A `PvPBot` report additionally requires regular timing or repeated rapid target switches.
 - The first matching group raises a review. With default settings, two consecutive matching groups on Java or three on Bedrock cancel the triggering attack and pause player melee for 30 ticks. That is 1.5 seconds at 20 TPS. Players can still move, defend and interact.
+- Repeated clear violations such as back hits, extreme range and attacks on a third player in a tick can also trigger a pause. This separate rule requires six distinct attack ticks on Java or eight on Bedrock inside 50 ticks. Recent target motion can adjust player reach decisions by up to 0.4 blocks. Review the evidence before drawing conclusions about automation.
 - Inspect the latest counts, remaining pause and recent findings with `/kord inspect <player>`. Reproduce suspicious play under similar latency before moderating.
 - Use `combat.pvp-hold-ticks: 0` for reviews without pauses, or `combat.pvp-bots: false` to turn the tracking detector off. Other combat checks are independent. `mode: monitor` suppresses enforcement across the plugin.
 
-Upgrading from 0.1.0 preserves your configuration. Missing settings use the packaged defaults. Compare [config.yml](src/main/resources/config.yml) before rollout. Use `movement.travel-review`, `combat.knockback-review` and `interaction.automation-review` to tune advisory checks.
+Upgrading preserves your configuration. Missing settings use the packaged defaults. Compare [config.yml](src/main/resources/config.yml) before rollout. Use `movement.travel-review`, `combat.knockback-review` and `interaction.automation-review` to tune advisory checks.
 
 ### Freecam and ore visibility
 
@@ -64,7 +71,9 @@ Use [Paper Anti-Xray](https://docs.papermc.io/paper/anti-xray/) alongside Kord t
 
 The default login budgets start at 6 per address and 90 globally, refilling continuously over 10 seconds. IPv6 shares a /64. Confirm that the backend sees forwarded player addresses and is only reachable as intended. Shared networks can exceed the default quota. A plugin runs after traffic reaches Paper and cannot replace upstream network protection.
 
-Starting with join 15 in a rolling 200-tick window, each subsequent arrival during the spike must select the named word in chat or type `/kordverify <word>`. Chat, unrelated commands, damage dealt, projectile launches and most interactions are held pending verification. Three wrong answers or about 45 seconds at 20 TPS result in a disconnect. This slows basic automation. Scripted clients may answer it. Set `bots.challenge-at: 0` to disable the prompt, for example during large scheduled events.
+Fresh installs prompt from join 6 globally or join 3 from a single address in a rolling 200-tick window. Existing configs may retain `bots.challenge-at: 15`. The new `bots.challenge-per-address` skips loopback Bedrock bridges. Use 0 for that setting to disable the shared-address prompt, or set `bots.challenge-at: 0` to disable both automatic prompts.
+
+Players select the named word or type `/kordverify <word>`. Chat, unrelated commands, damage dealt, projectile launches and most interactions are held pending verification. Three wrong answers or about 45 seconds at 20 TPS result in a disconnect. This slows basic automation. Scripted clients may answer it. A single idle account can look like a real player. Staff can use `/kord verify <player>` to request a prompt in enforce mode.
 
 Rate limits, address keys and normalised message samples are bounded in memory. Idle bot records expire after roughly 15–35 seconds at 20 TPS. Gameplay evidence covers up to 12 recent entries per online player. The plugin's own console alerts identify players by name and summarise bot counts. Disable these alerts with `alerts.console: false`. Your server can have separate logging and retention settings.
 
@@ -75,6 +84,7 @@ Rate limits, address keys and normalised message samples are bounded in memory. 
 | `/kord status` | `kord.staff` | Mode, session counts, gameplay and bot findings |
 | `/kord inspect <player>` | `kord.staff` | Recent gameplay evidence for an online player |
 | `/kord alerts` | `kord.staff` | Toggle your staff messages for this session |
+| `/kord verify <player>` | `kord.staff` and `kord.verify` | Start a manual verification when the bot guard is enforcing |
 | `/kord reload` | `kord.staff` and `kord.reload` | Validate and reload settings. Invalid values keep the previous policy. Successful reload clears bot counters, pending challenges and movement history. |
 | `/kordverify <word>` | Anyone | Answer a pending join prompt |
 
@@ -91,7 +101,7 @@ mvn -B -ntp -Ppaper26 surefire:test
 node site/prepare.mjs
 ```
 
-The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command regenerates the coverage list and PvP demo from the catalogue and compiled detector, creates a SHA-256 sidecar for `target/Kord-0.2.0.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) also builds the crossplay kit and exercises both bridges’ form APIs. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
+The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command regenerates the coverage list and PvP demo from the catalogue and compiled detector, creates a SHA-256 sidecar for `target/Kord-0.2.1.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) also builds the crossplay kit and exercises both bridges’ form APIs. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
 
 ## Website
 

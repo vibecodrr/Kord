@@ -40,11 +40,7 @@ class KordTest {
         world.setName("arena");
         server.addWorld(world);
         plugin = MockBukkit.load(Kord.class);
-        player = new PlayerMock(server, "Builder") {
-            @Override public boolean isInLava() { return false; }
-            @Override public boolean wouldCollideUsing(BoundingBox box) { return box.getMinY() < 70; }
-            @Override public boolean collidesAt(Location pos) { return pos.getY() < 70; }
-        };
+        player = arenaPlayer("Builder");
         // MockBukkit otherwise randomises the player address and can consume
         // one of the login test's 192.0.2.1 tokens during fixture setup.
         player.setAddress(new java.net.InetSocketAddress("198.51.100.30", 25565));
@@ -55,6 +51,14 @@ class KordTest {
     }
 
     @AfterEach void end() { MockBukkit.unmock(); }
+
+    private PlayerMock arenaPlayer(String name) {
+        return new PlayerMock(server, name) {
+            @Override public boolean isInLava() { return false; }
+            @Override public boolean wouldCollideUsing(BoundingBox box) { return box.getMinY() < 70; }
+            @Override public boolean collidesAt(Location pos) { return pos.getY() < 70; }
+        };
+    }
 
     // MockBukkit has no block ray tracer. Model an optional north-facing wall at z=2.
     static class Arena extends WorldMock {
@@ -188,8 +192,108 @@ class KordTest {
         assertTrue(plugin.session(player).notes().iterator().next().text().startsWith("GlideSpeed review"));
     }
 
+    @Test void flightDuringJoinGraceReturnsToRecordedSupportAndCannotRenewGrace() {
+        var s = plugin.session(player);
+        world.loadChunk(0,0);
+        server.getScheduler().performTicks(2);
+        assertNotNull(s.ground);
+        player.setLocation(new Location(world, .5, 74, .5));
+        server.getScheduler().performTicks(30);
+        assertEquals(70, player.getLocation().getY());
+        assertEquals(1, s.returns);
+        assertTrue(s.graceUntil <= plugin.tick());
+        for (int i=0; i<3; i++) {
+            player.setLocation(new Location(world, .5, 72.7, .5));
+            server.getScheduler().performTicks(1);
+            assertEquals(70, player.getLocation().getY());
+        }
+        assertEquals(4, s.returns);
+        assertTrue(s.notes().iterator().next().text().startsWith("Flight returned to ground"));
+    }
+
+    @Test void missingGroundRequiresDescentEvenIfPlayerIgnoresVelocity() {
+        var s = plugin.session(player);
+        player.setLocation(new Location(world, .5, 88, .5));
+        server.getScheduler().performTicks(51);
+        assertNull(s.ground);
+        assertTrue(s.recovering);
+        assertEquals(0, s.returns);
+        var sky = player.getLocation();
+        for (int i=0; i<15; ++i) {
+            var e = new PlayerMoveEvent(player, sky, sky.clone().add(.3, i % 2 * .1, 0));
+            server.getPluginManager().callEvent(e);
+            assertTrue(e.isCancelled());
+            server.getScheduler().performTicks(1);
+        }
+        var down = new PlayerMoveEvent(player, sky, sky.clone().subtract(0, .4, 0));
+        server.getPluginManager().callEvent(down);
+        assertFalse(down.isCancelled());
+        player.setLocation(new Location(world, .5, 70, .5));
+        server.getScheduler().performTicks(1);
+        assertFalse(s.recovering);
+    }
+
+    @Test void jumpAfterIntermediateLandingRestartsAirHistory() {
+        world.loadChunk(0,0);
+        server.getScheduler().performTicks(31);
+        for (int jump = 0; jump < 8; jump++) {
+            var floor = new Location(world, .5, 70, .5);
+            var e = new PlayerMoveEvent(player, floor, floor.clone().add(.12,.42,0));
+            server.getPluginManager().callEvent(e);
+            assertFalse(e.isCancelled());
+            for (double dy : new double[]{.42, .75, 1, 1.17, 1.25, 1.25, 1.17, 1, .77, .46, .08}) {
+                player.setLocation(floor.clone().add(0, dy, 0));
+                server.getScheduler().performTicks(1);
+            }
+        }
+        assertEquals(0, plugin.session(player).flags);
+    }
+
+    @Test void repeatedImpossibleHitsCountAsBotEvidenceAndStopNextValidSwing() {
+        var victim = new PlayerMock(server, "Rival");
+        victim.setLocation(new Location(world, .5, 70, -2));
+        for(int i=0; i<6; ++i) {
+            server.getScheduler().performTicks(3);
+            var attack = new PrePlayerAttackEntityEvent(player, victim, true);
+            server.getPluginManager().callEvent(attack);
+            assertTrue(attack.isCancelled());
+        }
+        var s = plugin.session(player);
+        assertEquals(1, s.pvp.signals());
+        assertEquals(30, s.pvp.remaining(plugin.tick()));
+        victim.setLocation(new Location(world, .5,70,3));
+        var next = new PrePlayerAttackEntityEvent(player, victim, true);
+        server.getPluginManager().callEvent(next);
+        assertTrue(next.isCancelled());
+    }
+
+    @Test void staffMayVerifyASinglePlayerAndMonitorModeCannot() throws Exception {
+        assertTrue(server.dispatchCommand(server.getConsoleSender(), "kord verify Builder"));
+        var held = new PlayerCommandPreprocessEvent(player, "/help");
+        server.getPluginManager().callEvent(held);
+        assertTrue(held.isCancelled());
+        set("mode","monitor");
+        assertTrue(server.dispatchCommand(server.getConsoleSender(), "kord verify Builder"));
+        var free = new PlayerCommandPreprocessEvent(player, "/help");
+        server.getPluginManager().callEvent(free);
+        assertFalse(free.isCancelled());
+    }
+
+    @Test void concentratedJoinsPromptBeforeTheGlobalThresholdAndExpire() {
+        var gate = new JoinChallenges(plugin);
+        for (int i=1;i<=3;i++) {
+            gate.join(player, i, plugin.rules());
+            assertEquals(i == 3, gate.pending(player.getUniqueId()));
+        }
+        gate.leave(player.getUniqueId());
+        gate.tick(220);
+        gate.join(player, 221, plugin.rules());
+        assertFalse(gate.pending(player.getUniqueId()));
+    }
+
     @Test void pvpHoldCancelsMeleeAndIsClearedOnReload() throws Exception {
-        var target = server.addPlayer("Target");
+        var target = arenaPlayer("Target");
+        server.addPlayer(target);
         target.setLocation(new Location(world, .5, 70, 3));
         player.setOp(true);
         // Seed a deterministic pair of evidence windows, then dispatch a real mock event.
@@ -210,7 +314,8 @@ class KordTest {
     }
 
     @Test void wideMissesNeedThreeDistinctTicksAndRespectTouchControls() {
-        var target = server.addPlayer("Side");
+        var target = arenaPlayer("Side");
+        server.addPlayer(target);
         target.setLocation(new Location(world, 3, 70, .5));
         for (int i = 0; i < 3; i++) {
             server.getScheduler().performTicks(2);

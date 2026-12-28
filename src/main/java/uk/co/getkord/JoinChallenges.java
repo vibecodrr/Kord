@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +42,7 @@ final class JoinChallenges implements Listener {
     // Only containsKey is used by async chat. All mutations run on the server thread.
     private final Map<UUID, Question> waiting = new ConcurrentHashMap<>();
     private final ArrayDeque<Long> joins = new ArrayDeque<>();
+    private final LinkedHashMap<java.net.InetAddress, ArrayDeque<Long>> recent = new LinkedHashMap<>();
     private long spikes, verified, failed;
 
     void join(Player p, long now, Settings rules) {
@@ -48,23 +50,46 @@ final class JoinChallenges implements Listener {
         while (!joins.isEmpty() && now - joins.peekFirst() >= 200) joins.removeFirst();
         if (joins.size() >= rules.challengeAt()) joins.removeFirst();
         joins.addLast(now);
-        if (joins.size() < rules.challengeAt()) return;
+        boolean concentrated = false;
+        if (rules.networkPrompt() > 0 && p.getAddress() != null && p.getAddress().getAddress() != null) {
+            var address = p.getAddress().getAddress();
+            if (!(address.isLoopbackAddress() && plugin.session(p).bedrock())) {
+                var history = recent.remove(address);
+                if (history == null) history = new ArrayDeque<>();
+                if (recent.size() >= 4096) recent.pollFirstEntry();
+                while (!history.isEmpty() && now - history.peekFirst() >= 200) history.removeFirst();
+                if (history.size() >= rules.networkPrompt()) history.removeFirst();
+                history.addLast(now);
+                recent.put(address, history);
+                concentrated = history.size() >= rules.networkPrompt();
+            }
+        }
+        if (joins.size() < rules.challengeAt() && !concentrated) return;
         spikes++;
-        if (!rules.enforce()) return;
+        plugin.joinAlert(concentrated, rules.enforce());
+        if (rules.enforce()) request(p, now);
+    }
+
+    boolean request(Player p, long now) {
+        if (!plugin.rules().enforce() || !plugin.rules().bots() || p.hasPermission("kord.bypass")
+                || pending(p.getUniqueId())) return false;
         Question q = Question.create(now, 0);
         waiting.put(p.getUniqueId(), q);
         prompt(p, q);
+        return true;
     }
 
     boolean pending(UUID id) { return waiting.containsKey(id); }
     void leave(UUID id) { waiting.remove(id); }
-    void reset() { waiting.clear(); joins.clear(); spikes = verified = failed = 0; }
+    void reset() { waiting.clear(); recent.clear(); joins.clear(); spikes = verified = failed = 0; }
     String summary() {
         return spikes + " joins during spikes • " + waiting.size() + " pending • "
                 + verified + " verified • " + failed + " expired or failed";
     }
 
     void tick(long now) {
+        if (now % 20 == 0)
+            while (!recent.isEmpty() && now - recent.firstEntry().getValue().peekLast() >= 200) recent.pollFirstEntry();
         if (waiting.isEmpty() || now % 20 != 0) return;
         waiting.forEach((id,q) -> {
             Player p = Bukkit.getPlayer(id);

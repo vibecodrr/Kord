@@ -5,7 +5,7 @@
     "aliases": "fight bot, combat automation, duel bots",
     "status": "Block",
     "check": "PvPBot",
-    "description": "Pauses melee after repeated precise tracking with regular timing or rapid target switches. The first matching window prompts a review."
+    "description": "Pauses melee after repeated precise tracking with regular timing or rapid target switches. A separate check pauses bursts of clearly impossible player attacks. A flag alone cannot establish intent."
   },
   {
     "name": "KillAura",
@@ -29,7 +29,7 @@
     "aliases": "extended reach, long arms",
     "status": "Block",
     "check": "Reach",
-    "description": "Rejects attacks beyond the closest point of the target hitbox, allowing for weapon range and latency."
+    "description": "Rejects attacks beyond the closest point of the target hitbox, allowing for weapon range, latency and a capped history of recent player positions."
   },
   {
     "name": "Hitbox expansion",
@@ -157,7 +157,7 @@
     "aliases": "fly, airwalk, hover",
     "status": "Block",
     "check": "Flight",
-    "description": "Checks sustained unsupported movement and excessive lift. Returns the player to a checked position when possible."
+    "description": "Checks sustained unsupported movement and excessive lift. Confirms a return to a supported position or restricts movement until landing. Server-granted flight and special movement are exempt."
   },
   {
     "name": "Timer",
@@ -461,7 +461,7 @@
     "aliases": "alt swarm, botnet, mass join",
     "status": "Partial",
     "check": "Join check",
-    "description": "During join spikes, asks newcomers to choose a word using Java chat or a Bedrock form. Clients that answer correctly can proceed."
+    "description": "Prompts on concentrated joins or global spikes using Java chat or a Bedrock form. Staff can request a check on one player. Clients that answer correctly can proceed."
   },
   {
     "name": "Chat spam",

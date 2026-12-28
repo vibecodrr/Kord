@@ -24,6 +24,28 @@ final class PvpDetector {
     private Strike previous;
     private int size, aligned, moving, switches, streak;
     private long heldUntil;
+    private long badStart = -100, badLast = -100;
+    private int impossible, signals;
+    int signals() { return signals; }
+
+    // A separate path for repeated impossible hits. These are otherwise
+    // rejected before they could contribute to the tracking detector.
+    Verdict impossible(long tick, int holdTicks, boolean bedrock) {
+        if (tick < heldUntil) return Verdict.HELD;
+        if (tick <= badLast) return Verdict.NONE;
+        if (tick - badLast > 15 || tick - badStart > 50) {
+            impossible = 0;
+            badStart = tick;
+        }
+        badLast = tick;
+        if (++impossible < (bedrock ? 8 : 6)) return Verdict.NONE;
+        impossible = 0;
+        badStart = tick;
+        signals++;
+        if (holdTicks == 0) return Verdict.BOT_REVIEW;
+        heldUntil = tick + holdTicks;
+        return Verdict.HOLD;
+    }
     private Evidence evidence;
 
     Evidence evidence() { return evidence; }
@@ -32,6 +54,8 @@ final class PvpDetector {
 
     void clear() {
         clearWindow();
+        impossible = 0;
+        badStart = badLast = -100;
         streak = 0;
         heldUntil = 0;
         evidence = null;
@@ -65,7 +89,7 @@ final class PvpDetector {
                 last = null;
             }
         }
-        boolean locked = hit.yawError <= (bedrock ? .22 : .40) && hit.pitchError <= 1.5;
+        boolean locked = hit.yawError <= (bedrock ? .65 : 1.15) && hit.pitchError <= 3.5;
         if (locked) aligned++;
         if (last != null && size > 0) {
             int ticks = (int) (hit.tick - last.tick);
@@ -80,13 +104,17 @@ final class PvpDetector {
         int regular = 0;
         for (int n : intervals) regular = Math.max(regular, n);
         boolean tracking = aligned >= (bedrock ? 11 : 10) && moving >= 8;
-        boolean corroborated = tracking && (regular >= 10 || switches >= 7);
+        int close = 0;
+        for (int i = 1; i < intervals.length - 1; ++i)
+            close = Math.max(close, intervals[i-1] + intervals[i] + intervals[i+1]);
+        boolean corroborated = tracking && ((regular >= 7 && close >= 10) || switches >= 7);
         streak = corroborated ? streak + 1 : 0;
         evidence = new Evidence(aligned, moving, regular, switches, streak);
         clearWindow();
         previous = hit; // boundary timestamp only, no overlap in scoring
         if (!tracking) return Verdict.NONE;
         if (!corroborated) return Verdict.AIM_REVIEW;
+        signals++;
         if (streak < (bedrock ? 3 : 2) || holdTicks == 0) return Verdict.BOT_REVIEW;
         heldUntil = hit.tick + holdTicks;
         streak = 0;

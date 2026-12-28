@@ -12,7 +12,7 @@ commands:
     usage: /kordverify <word>
   kord:
     description: Inspect and operate Kord
-    usage: /kord [status|alerts|inspect <player>|reload]
+    usage: /kord [status|alerts|inspect <player>|verify <player>|reload]
     permission: kord.staff
 permissions:
   kord.staff:
@@ -20,6 +20,9 @@ permissions:
     default: op
   kord.reload:
     description: Reload Kord settings
+    default: op
+  kord.verify:
+    description: Ask a player to complete the Kord verification prompt
     default: op
   kord.bypass:
     description: Skip gameplay checks and concealment as a viewer

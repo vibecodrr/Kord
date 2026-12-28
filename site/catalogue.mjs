@@ -3,10 +3,10 @@ import { writeFileSync } from 'node:fs';
 // Family | common search terms | outcome | alert or setting | scope
 const source = `
 [Combat]
-PvP bots|fight bot, combat automation, duel bots|Block|PvPBot|Pauses melee after repeated precise tracking with regular timing or rapid target switches. The first matching window prompts a review.
+PvP bots|fight bot, combat automation, duel bots|Block|PvPBot|Pauses melee after repeated precise tracking with regular timing or rapid target switches. A separate check pauses bursts of clearly impossible player attacks. A flag alone cannot establish intent.
 KillAura|killaura, force field, aura|Partial|MultiAura, FightDirection, PvPBot|Cancels a third target in one tick and repeated strikes far off target. An aura that behaves like ordinary combat can still land hits.
 Aim assist|aimbot, aim lock, smooth aim|Review|AimLock|Flags repeated precision across changing target angles. Accuracy alone never pauses combat.
-Reach|extended reach, long arms|Block|Reach|Rejects attacks beyond the closest point of the target hitbox, allowing for weapon range and latency.
+Reach|extended reach, long arms|Block|Reach|Rejects attacks beyond the closest point of the target hitbox, allowing for weapon range, latency and a capped history of recent player positions.
 Hitbox expansion|hitboxes, hitbox hack|Partial|FightDirection|Repeated Java attacks missing an expanded server hitbox are rejected. Bedrock touch controls skip this facing check by default.
 Silent aim|back hit, reverse aura|Partial|BackHit, FightDirection|Rejects attacks behind the player and repeated clear misses when facing checks apply. Small aim adjustments can look normal.
 Through-wall hits|wall hit, walls, occluded combat|Block|WallInteract|Cancels an attack when all sampled paths from the attacker’s eyes to the target are obstructed.
@@ -23,7 +23,7 @@ Bow aim assist|bow aimbot, trajectory|Outside|—|The server sees a valid projec
 Auto shield|auto block, shield assist|Outside|—|A correctly timed shield raise looks like a manual input. No dedicated shield reaction check.
 [Movement]
 Speed|speed hack, sprint boost|Block|Speed|Applies a horizontal travel budget with extra room for short bursts, effects, fast surfaces and translated movement.
-Flight|fly, airwalk, hover|Block|Flight|Checks sustained unsupported movement and excessive lift. Returns the player to a checked position when possible.
+Flight|fly, airwalk, hover|Block|Flight|Checks sustained unsupported movement and excessive lift. Confirms a return to a supported position or restricts movement until landing. Server-granted flight and special movement are exempt.
 Timer|tick speed, timer hack|Block|Timer|Limits sustained excess position changes against server ticks. Only movement events reaching Paper are counted.
 Bunny hop|bhop, strafe speed|Partial|Speed, Flight|Checks excess horizontal displacement and repeated unsupported acceleration. Legitimate sprint jumping is allowed.
 Air jump|double jump, high jump|Block|Flight|Checks renewed ascent after falling and lift above the server jump allowance.
@@ -64,7 +64,7 @@ Inventory move|invwalk, inventory walk|Review|InventoryMove|Reports sustained gr
 Item duplication|dupe, duplicate items|Outside|—|Kord does not verify inventory transactions or fix game and plugin bugs. Keep Paper and inventory plugins updated.
 [Bots]
 Login floods|join bot, reconnect spam|Block|Bot guard|Temporarily refuses excess login attempts per network and across the server. Shared public networks may need tuning.
-Distributed bots|alt swarm, botnet, mass join|Partial|Join check|During join spikes, asks newcomers to choose a word using Java chat or a Bedrock form. Clients that answer correctly can proceed.
+Distributed bots|alt swarm, botnet, mass join|Partial|Join check|Prompts on concentrated joins or global spikes using Java chat or a Bedrock form. Staff can request a check on one player. Clients that answer correctly can proceed.
 Chat spam|spambot, repeated text|Block|Bot guard|Throttles bursts and repeated long messages. Common short greetings are excluded from duplicate matching.
 Coordinated advertising|ad bots, copy spam|Block|Bot guard|Checks normalised long messages across accounts in a short window and suppresses matching campaigns.
 Command spam|command flood, macro spam|Block|Commands|Throttles rapid player commands. This does not inspect command intent.

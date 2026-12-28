@@ -11,6 +11,16 @@ final class Combat {
     private final Kord plugin;
     Combat(Kord plugin) { this.plugin = plugin; }
 
+    void impossible(Player p, Player victim) {
+        if (!plugin.rules().pvp().bots() || p.getPing() > 160 || victim.getPing() > 200) return;
+        var s = plugin.session(p);
+        int hold = plugin.rules().enforce() ? plugin.rules().pvp().hold() : 0;
+        var result = s.pvp.impossible(plugin.tick(), hold, s.bedrock());
+        if (result == PvpDetector.Verdict.HOLD || result == PvpDetector.Verdict.BOT_REVIEW)
+            plugin.note(p, "PvPBot", "repeated impossible player attacks • possible automation",
+                    hold > 0 ? "PvP paused for " + hold + " ticks" : "review");
+    }
+
     static PvpDetector.Strike sample(Location eye, UUID victim, BoundingBox box, double eyeHeight,
                                      long tick, long millis, int ping) {
         Vector delta = box.getCenter().subtract(eye.toVector());

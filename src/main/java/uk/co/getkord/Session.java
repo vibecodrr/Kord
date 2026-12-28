@@ -22,6 +22,10 @@ final class Session {
     Movement.Impulse impulse;
     long damagedAt = -100;
     long graceUntil, surfaceUntil, combatTick = -100;
+    boolean correcting, recovering;
+    long lastCorrection = -100, landingAt = -100;
+    int returns;
+    final TargetHistory targets = new TargetHistory();
     Location ground;
     Motion motion = new Motion();
     Mine mine;
@@ -48,6 +52,9 @@ final class Session {
     Iterable<Note> notes() { return notes; }
 
     void resetContext(long until) {
+        ground = null;
+        recovering = false;
+        targets.clear();
         resetMotion(until);
         travel.container(false);
         travel.pause(until);
@@ -62,9 +69,9 @@ final class Session {
 
     void resetMotion(long until) {
         graceUntil = until;
+        patterns.resetPositions();
         impulse = null;
         noSlow.reset();
-        ground = null;
         motion = new Motion();
     }
 

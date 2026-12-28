@@ -16,6 +16,6 @@ node site/verify.mjs
 node site/verify.mjs https://www.getkord.co.uk
 ```
 
-The archive option keeps the 0.1.0 download and checksum working. A fresh checkout retrieves the previous JAR from the site and compares it against its pinned digest. If unavailable, put the [previous release](https://github.com/vibecodrr/Kord/releases/tag/v0.1.0) JAR into `site/public/downloads/` first.
+The archive option preserves existing links for versions 0.1.0 and 0.2.0. A fresh checkout retrieves each older JAR from the site and compares it with its pinned digest. If an archive is unavailable, restore the matching JAR to `site/public/downloads/` from a verified build. The 0.2.0 site build came from commit `906cf675f025150944004fac672fed833ba0b6c2`. Use the current release for new installations.
 
 Both verification commands check redirects with a query string, compare public page assets and downloads with their local SHA-256 digests, check attachment headers and confirm that a missing page returns 404. Allow for asset propagation before investigating a mismatch. See [validation](validation.md) for browser tests. Keep API credentials out of the repository and the public directory.

@@ -3,14 +3,28 @@ package uk.co.getkord;
 /** Vertical physics are sampled once per server tick, including when position packets stop. */
 final class Motion {
     enum Fault { NONE, ASCENT, HOVER, WATER_WALK, AIR_JUMP }
-    private final Budget travel = new Budget();
+    private final Budget burst = new Budget();
+    private long startTick = -1, startTime, clock;
     private double origin, previous, peak, low;
     private int airborne, floating, surface;
     private boolean started;
 
-    boolean travel(long tick, double horizontal, double allowance) {
-        return travel.take(tick, horizontal, allowance * 4, allowance);
+    // A slow server can process multiple ordinary client moves in one tick.
+    // Take the longer elapsed clock, never add server and wall time together.
+    long elapsed(long tick, long now) {
+        if (startTick < 0) {
+            startTick = tick;
+            startTime = now;
+        }
+        clock = Math.max(clock, Math.max(tick - startTick, (now - startTime) / 50L));
+        return clock;
     }
+
+    boolean horizontal(long elapsed, double distance, double allowance, boolean translated) {
+        return distance <= allowance * 4 && burst.take(elapsed, distance, allowance * (translated ? 10 : 8), allowance);
+    }
+
+    boolean airborne() { return airborne > 0; }
 
     Fault observe(double y, boolean supported, boolean aboveWater, double maxRise, int maxHover) {
         if (!started || supported) {

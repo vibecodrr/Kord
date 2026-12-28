@@ -11,6 +11,12 @@ The suite uses deterministic motion traces, concurrent login tests, event handli
 - `PatternsTest` and `TravelWatchTest` exercise burst budgets, scaffold, totem and fishing signals, separated ore finds and travel samples across boost, vehicle and inventory transitions.
 - `BridgeCheck` loads the actual Geyser and Floodgate JARs separately. It simulates an account and a button response, exercising the API methods and real Cumulus form implementations. Network transport, login, translation and device rendering are outside this test.
 
+### Regression tests for 0.2.1
+
+The earlier version could report a flight block before a return had succeeded. A plugin correction could itself start a fresh teleport grace period. The new tests assert the resulting position and repeat the attempt after a successful return. They also simulate a missing ground point, ignored velocity, several jumps where a landing falls between scheduled samples, low tick rate movement bursts and recent target motion. Combat tests cover repeated impossible hits across separate ticks, jittered tracking and clean duels. Join tests exercise the shared address prompt, expiry, a manual staff request and the monitor exemption.
+
+These are constructed test cases informed by reported symptoms. They cannot reproduce a particular server's full client traffic, collision model, plugin stack or latency. No player logs or identifiable gameplay records are shipped.
+
 ## Website checks
 
 Run the [build](../README.md#build-and-verify) first. `node --test site/worker.test.mjs` checks routing. `node site/prepare.mjs` builds the six example fight traces by running [GenerateReplay](../tools/GenerateReplay.java) through the compiled detector. The samples are synthetic. Edit [catalogue.mjs](../site/catalogue.mjs) to change the coverage list. Commit the regenerated JSON and Markdown with any changes.
@@ -31,4 +37,4 @@ Use a disposable copy of the server and representative players. Record Paper bui
 8. Compare moving-target duels against normal trackpad, mouse, touch and controller input. Inspect the player after each session. Confirm the plugin leaves accurate aim alone without corroboration. Check shield use, knockback near obstacles, bursty inventory input, bridging, long slides, rocket boosts, boat drops and Riptide with your gameplay plugins.
 9. If something goes wrong, set `mode: monitor` and run `/kord reload`. For a clean rollback, stop the server, remove the plugin JAR and restart.
 
-No production server, live multiplayer session or exhaustive cheat-client evaluation was used for the 0.2.0 prerelease.
+No production server, live multiplayer session or exhaustive cheat-client evaluation was used for the 0.2.1 prerelease.

@@ -39,6 +39,14 @@ public class Kord extends JavaPlugin implements Listener {
     private final JoinChallenges challenges = new JoinChallenges(this);
     private volatile Bedrock crossplay = new Bedrock(List.of());
     private long tick, total, lastJoins, lastMessages;
+    private long lastSpike = -100;
+
+    void joinAlert(boolean concentrated, boolean enforcing) {
+        if (tick - lastSpike < 60) return;
+        lastSpike = tick;
+        alert("Join spike • " + (concentrated ? "same address" : "server wide")
+                + (enforcing ? " • verification requested" : " • observed"));
+    }
 
     @Override public void onEnable() {
         saveDefaultConfig();
@@ -87,8 +95,11 @@ public class Kord extends JavaPlugin implements Listener {
         tick++;
         challenges.tick(tick);
         Settings settings = rules();
-        if (settings.movement()) {
-            for (Player p : Bukkit.getOnlinePlayers()) movement.sample(p);
+        if (settings.movement() || settings.combat()) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (settings.combat()) session(p).targets.record(tick, p.getBoundingBox());
+                if (settings.movement()) movement.sample(p);
+            }
         }
         if (settings.conceal() && settings.enforce()) {
             concealment.tick(List.copyOf(Bukkit.getOnlinePlayers()), settings, tick);
@@ -205,6 +216,9 @@ public class Kord extends JavaPlugin implements Listener {
                 send(who, policy.guard.loginFlags() + " login flags • " + policy.guard.chatFlags()
                         + " chat flags since configuration load");
                 send(who, challenges.summary());
+                send(who, sessions.values().stream().mapToInt(s -> s.pvp.signals()).sum()
+                        + " PvP bot patterns in online sessions • " + sessions.values().stream()
+                        .mapToInt(s -> s.returns).sum() + " confirmed ground returns");
                 long count = sessions.values().stream().filter(Session::bedrock).count();
                 send(who, crossplay.status() + " • " + count + " Bedrock, " + (sessions.size() - count) + " Java");
                 send(who, "PvP bot checks " + (!rules().combat() || !rules().pvp().bots() ? "off"
@@ -218,6 +232,14 @@ public class Kord extends JavaPlugin implements Listener {
                     send(who, session.muted ? "Alerts muted for this session." : "Alerts on.");
                 } else send(who, "Set alerts.console in config.yml for console alerts.");
             }
+            case "verify" -> {
+                if (!who.hasPermission("kord.verify")) { send(who, "Missing kord.verify."); break; }
+                Player p = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : null;
+                if (p == null || who instanceof Player viewer && !viewer.canSee(p))
+                    send(who, "Use /kord verify <online player>.");
+                else if (challenges.request(p, tick)) send(who, "Verification sent to " + p.getName() + ".");
+                else send(who, "Already pending, exempt, monitoring or bot guard disabled.");
+            }
             case "inspect" -> {
                 Player p = args.length == 2 ? Bukkit.getPlayerExact(args[1]) : null;
                 if (p == null || who instanceof Player viewer && !viewer.canSee(p)) {
@@ -225,6 +247,11 @@ public class Kord extends JavaPlugin implements Listener {
                 } else {
                     Session s = session(p);
                     send(who, p.getName() + " • " + s.edition() + " • " + p.getPing() + " ms • " + s.flags + " gameplay flags");
+                    send(who, "Movement • " + (!rules().movement() ? "off" : exempt(p) ? "exempt"
+                            : p.getAllowFlight() ? "flight granted by server" : s.recovering ? "descent required"
+                            : s.graceUntil > tick ? "grace" : s.ground == null ? "no ground saved" : "active")
+                            + " • " + s.returns + " confirmed returns");
+                    send(who, "PvP • " + s.pvp.progress() + "/12 samples • " + s.pvp.signals() + " bot patterns");
                     if (s.pvp.evidence() != null) send(who, "Last PvP window • " + s.pvp.evidence().describe());
                     if (s.pvp.remaining(tick) > 0) send(who, "Melee pause • " + s.pvp.remaining(tick) + " ticks left");
                     for (var note : s.notes()) send(who, (tick - note.tick()) / 20 + "s ago • " + note.text());
@@ -250,10 +277,12 @@ public class Kord extends JavaPlugin implements Listener {
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (command.getName().equalsIgnoreCase("kordverify")) return List.of();
         if (!sender.hasPermission("kord.staff")) return List.of();
-        if (args.length == 1) return List.of("status", "alerts", "inspect", "reload").stream()
+        if (args.length == 1) return List.of("status", "alerts", "inspect", "verify", "reload").stream()
+                .filter(s -> !s.equals("verify") || sender.hasPermission("kord.verify"))
                 .filter(s -> !s.equals("reload") || sender.hasPermission("kord.reload"))
                 .filter(s -> s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
-        if (args.length == 2 && args[0].equalsIgnoreCase("inspect")) return null;
+        if (args.length == 2 && (args[0].equalsIgnoreCase("inspect")
+                || args[0].equalsIgnoreCase("verify") && sender.hasPermission("kord.verify"))) return null;
         return List.of();
     }
 }

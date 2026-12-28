@@ -7,7 +7,7 @@ record Settings(boolean enforce, boolean movement, double horizontal, int hoverT
                 boolean protectFalls, boolean travelReview, boolean combat, double combatMargin, int attacks,
                 boolean interactions, double blockMargin, int placements, int breaks, int inventory,
                 boolean fastBreak, boolean sight, boolean conceal, int radius, int pairs,
-                boolean bots, int address, int global, int challengeAt, int messages, int duplicates, int commands,
+                boolean bots, int address, int global, int challengeAt, int networkPrompt, int messages, int duplicates, int commands,
                 int cooldown, boolean console, Crossplay bedrock, CombatRules pvp, Extra extra) {
     record CombatRules(boolean bots, int hold, boolean direction, boolean projectiles, boolean knockback) {}
     record Extra(boolean useTiming, boolean scaffold, boolean automation) {}
@@ -32,6 +32,7 @@ record Settings(boolean enforce, boolean movement, double horizontal, int hoverT
                 number(c, "freecam.pairs-per-tick", 1, 512), flag(c, "bots.enabled"),
                 number(c, "bots.logins-per-address", 1, 10000), number(c, "bots.logins-global", 1, 100000),
                 number(c, "bots.challenge-at", 0, 10000),
+                number(c, "bots.challenge-per-address", 0, 1000),
                 number(c, "bots.messages-per-10s", 1, 500), number(c, "bots.duplicate-senders", 2, 64),
                 number(c, "bots.commands-per-second", 1, 200),
                 number(c, "alerts.cooldown-seconds", 1, 300), flag(c, "alerts.console"),

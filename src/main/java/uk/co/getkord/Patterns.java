@@ -8,7 +8,9 @@ final class Patterns {
     private final Streak scaffold = new Streak(), tower = new Streak(), instantCatch = new Streak(),
             totems = new Streak(), velocity = new Streak();
     private final Budget arrows = new Budget(), throwables = new Budget(), handSwaps = new Budget(),
-            chest = new Budget(), uses = new Budget(), positions = new Budget();
+            chest = new Budget(), uses = new Budget();
+    private Budget positions = new Budget();
+    void resetPositions() { positions = new Budget(); }
     private final ArrayDeque<Vein> veins = new ArrayDeque<>();
     private long bite = -1, totemAt = -1, lastPlace = -100;
     private int lastX, lastY, lastZ, mined;

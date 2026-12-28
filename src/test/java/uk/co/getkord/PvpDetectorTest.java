@@ -46,6 +46,23 @@ class PvpDetectorTest {
         assertEquals(HOLD, precise(true));
     }
 
+    @Test void jitterAndSmallAimErrorDoNotHideRepeatedTracking() {
+        for (int round=0; round<2; round++) for (int i=0; i<12; i++) {
+            tick += i % 4 == 0 ? 4 : 3;
+            var hit = new PvpDetector.Strike(tick, tick*50, a, i*5, .9, 2.5, 2, 50);
+            assertEquals(i != 11 ? NONE : round == 0 ? BOT_REVIEW : HOLD, detector.strike(hit,false,30));
+        }
+    }
+
+    @Test void impossibleEvidenceNeedsSeparateTicksAndExpires() {
+        for(int i=0;i<20;i++) assertEquals(NONE,detector.impossible(1,30,false));
+        for(int i=0;i<5;i++) assertEquals(NONE,detector.impossible(50+i,30,false));
+        assertEquals(BOT_REVIEW,detector.impossible(56,0,false));
+        assertEquals(0,detector.remaining(56));
+        for(int i=0;i<7;i++) assertEquals(NONE,detector.impossible(80+i,30,true));
+        assertEquals(HOLD,detector.impossible(87,30,true));
+    }
+
     @Test void stationaryDuelAndTimingAloneAreNotBots() {
         for (int i = 0; i < 20; ++i) {
             assertEquals(NONE, window(false, 30, true, false, true, false));
