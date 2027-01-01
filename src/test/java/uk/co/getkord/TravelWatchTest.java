@@ -8,6 +8,12 @@ import static uk.co.getkord.TravelWatch.Mode.*;
 
 class TravelWatchTest {
     private final TravelWatch watch = new TravelWatch();
+    @Test void airborneBoatCorrectionsContinueUntilDescentAndResetAfterGap() {
+        UUID id = UUID.randomUUID();
+        for(int i=0;i<9;i++) assertEquals(i>=6,watch.sample(BOAT,id,i*5,0,90,0,false));
+        assertFalse(watch.sample(BOAT,id,45,0,89,0,false));
+        assertFalse(watch.sample(BOAT,id,65,0,89,0,false));
+    }
 
     @Test void glidingNeedsFourConsecutiveExcessiveSamples() {
         for (int i = 0; i < 6; i++)

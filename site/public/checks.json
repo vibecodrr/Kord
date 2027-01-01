@@ -259,9 +259,9 @@
     "name": "Vehicle flight",
     "group": "Movement",
     "aliases": "boat fly, entity speed, mount fly",
-    "status": "Review",
+    "status": "Partial",
     "check": "BoatFlight",
-    "description": "Reports the driver of an airborne boat that holds altitude or climbs for 30 ticks. Other mounts are outside this check."
+    "description": "Applies downward velocity to an unsupported boat that holds altitude or climbs for 30 ticks. Repeats while the boat stays suspended. Other mounts are outside this check."
   },
   {
     "name": "Fast swim",

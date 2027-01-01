@@ -7,7 +7,7 @@ import './generate.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const target = join(root,'site','public','downloads');
-const filename = 'Kord-0.2.1.jar';
+const filename = 'Kord-0.2.2.jar';
 const path = join(root, 'target', filename);
 const hash = createHash('sha256').update(readFileSync(path)).digest('hex');
 const line = hash + '  ' + filename + '\n';
@@ -23,6 +23,7 @@ console.log(line.trim());
 
 // Keep old download links valid when deploying from a clean checkout.
 if (process.argv.includes('--with-archive')) for (const [name,pinned] of [
+  ['Kord-0.2.1.jar','0e4da597a9cb74e3307214e574027500a93c0cc81ab226ce13fcd1aa21bc1b33'],
   ['Kord-0.1.0.jar','285ee1bfcf7434b9a26ded4a198f50aba2b6a29082382e3693d716be158c907b'],
   ['Kord-0.2.0.jar','54ca06708beef66d0a4c089c49c668194b2006b35b686176d67366cc7d32a89e']
 ]) {

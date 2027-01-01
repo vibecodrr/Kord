@@ -44,6 +44,12 @@ final class Geometry {
         Vector origin = eye.toVector();
         if (box.contains(origin)) return true;
         if (opaqueOnly && !pathLoaded(world, origin, box.getCenter())) return true;
+        // A narrow opening can expose a face while hiding the centre and corners.
+        if (target != null) {
+            var direct = world.rayTraceBlocks(eye, eye.getDirection(),
+                    Math.min(12, origin.distance(box.getCenter()) + 1), FluidCollisionMode.NEVER, true);
+            if (direct != null && target.equals(direct.getHitBlock())) return true;
+        }
         return anyVisible(box, sample -> {
             Vector ray = sample.subtract(origin);
             double length = ray.length();
@@ -61,6 +67,12 @@ final class Geometry {
 
     static boolean anyVisible(BoundingBox box, java.util.function.Predicate<Vector> test) {
         if (test.test(box.getCenter())) return true;
+        for (int side = 0; side < 2; ++side) {
+            Vector edge = side == 0 ? box.getMin() : box.getMax();
+            Vector c = box.getCenter();
+            if (test.test(c.clone().setX(edge.getX())) || test.test(c.clone().setY(edge.getY()))
+                    || test.test(c.clone().setZ(edge.getZ()))) return true;
+        }
         // A narrow opening can expose only one corner.
         for (int i = 0; i < 8; i++) {
             double x = (i & 1) == 0 ? box.getMinX() : box.getMaxX();

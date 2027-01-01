@@ -15,6 +15,8 @@ final class PvpDetector {
                   double pitchError, double distance, int ping) {}
     record Evidence(int aligned, int moving, int regular, int switches, int streak) {
         String describe() {
+            if (streak == 0 && switches >= 5 && regular == 0)
+                return switches + " rapid wide target switches with precise aim";
             return aligned + "/12 locks, " + moving + " bearing changes, " + regular
                     + "/11 matching intervals, " + switches + " rapid switches, streak " + streak;
         }
@@ -26,6 +28,8 @@ final class PvpDetector {
     private long heldUntil;
     private long badStart = -100, badLast = -100;
     private int impossible, signals;
+    private int snapCount;
+    private long lastSnap = -100;
     int signals() { return signals; }
 
     // A separate path for repeated impossible hits. These are otherwise
@@ -56,6 +60,7 @@ final class PvpDetector {
         clearWindow();
         impossible = 0;
         badStart = badLast = -100;
+        snapCount = 0;
         streak = 0;
         heldUntil = 0;
         evidence = null;
@@ -96,7 +101,22 @@ final class PvpDetector {
             intervals[ticks]++;
             double change = angle(hit.bearing, last.bearing);
             if (locked && change >= 3.0) moving++;
-            if (locked && !hit.target.equals(last.target) && change >= 42 && ticks <= 5) switches++;
+            if (locked && !hit.target.equals(last.target) && change >= 42 && ticks <= 5) {
+                switches++;
+                // Short multi-target fights rarely last two complete windows.
+                if (change >= 85 && ticks <= 3 && last.yawError <= 1.15 && last.pitchError <= 3.5) {
+                    if (hit.tick - lastSnap > 3) snapCount = 0;
+                    lastSnap = hit.tick;
+                    if (++snapCount >= (bedrock ? 7 : 5)) {
+                        signals++;
+                        snapCount = 0;
+                        evidence = new Evidence(aligned, moving, 0, switches, 0);
+                        clearWindow();
+                        heldUntil = hit.tick + holdTicks;
+                        return holdTicks > 0 ? Verdict.HOLD : Verdict.BOT_REVIEW;
+                    }
+                }
+            }
         }
 
         previous = hit;

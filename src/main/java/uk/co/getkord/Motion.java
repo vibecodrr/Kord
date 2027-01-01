@@ -21,10 +21,14 @@ final class Motion {
     }
 
     boolean horizontal(long elapsed, double distance, double allowance, boolean translated) {
-        return distance <= allowance * 4 && burst.take(elapsed, distance, allowance * (translated ? 10 : 8), allowance);
+        // Keep the single-move cap. Let ordinary short steps use extra
+        // jitter credit without adding that credit to sustained speed.
+        return distance <= allowance * 4 && burst.take(elapsed, distance,
+                allowance * (distance <= allowance * .9 ? (translated ? 14 : 12) : (translated ? 10 : 8)), allowance);
     }
 
     boolean airborne() { return airborne > 0; }
+    double lowPoint() { return low; }
 
     Fault observe(double y, boolean supported, boolean aboveWater, double maxRise, int maxHover) {
         if (!started || supported) {
@@ -41,7 +45,7 @@ final class Motion {
         if (drop > .65) low = Math.min(low, y);
         airborne++;
         if (y - origin > maxRise) return Fault.ASCENT;
-        if (airborne > 5 && peak - low > .65 && y - low > .6 && delta > .15 && drop > .05)
+        if (airborne > 5 && peak - low > .65 && y - low > .6 && delta > .15)
             return Fault.AIR_JUMP;
         if (aboveWater && Math.abs(delta) < .05) surface++;
         else surface = 0;

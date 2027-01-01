@@ -11,6 +11,12 @@ class PvpDetectorTest {
     private final UUID a = UUID.randomUUID(), b = UUID.randomUUID();
     private final PvpDetector detector = new PvpDetector();
     private long tick;
+    @Test void fastLargeAlternatingLocksDoNotNeedTwentyFourHits() {
+        for (int i=0; i<6; i++) {
+            var hit = new PvpDetector.Strike(2*i,100*i,i%2==0?a:b,i%2==0?70:-70,.2,.4,2,40);
+            assertEquals(i==5?HOLD:NONE,detector.strike(hit,false,30));
+        }
+    }
     private PvpDetector.Verdict window(boolean bedrock, int hold, boolean fixed, boolean swaps,
                                        boolean precise, boolean moving) {
         PvpDetector.Verdict last = NONE;

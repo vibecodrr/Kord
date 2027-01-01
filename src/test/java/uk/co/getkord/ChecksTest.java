@@ -9,6 +9,13 @@ import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
 class ChecksTest {
+    @Test void visibleFaceAndDelayedSteps() {
+        assertTrue(Geometry.anyVisible(new BoundingBox(0,0,0,1,1,1),
+                p -> p.getY()==.5 && p.getX()==1 && p.getZ()==.5));
+        var motion = new Motion();
+        for(int i=0;i<14;i++) assertTrue(motion.horizontal(0,.32,.405,false));
+        assertFalse(motion.horizontal(0,.62,.405,false));
+    }
     @Test void standardAndBoostedJumpTracesAreLegal() {
         for (double impulse : new double[] {.42, .52, .62, .82, 1.22}) {
             Motion motion = new Motion();

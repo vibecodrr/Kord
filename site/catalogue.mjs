@@ -36,7 +36,7 @@ Invalid rotations|bad pitch, derp, invalid move|Block|BadMove|Cancels non-finite
 Spider|wall climb, spider climb|Partial|Flight, Step|Checks unsupported vertical lift. Actual ladders, climbable blocks and special movement are allowed.
 Blink|lag switch, fake lag|Partial|Speed, Timer|Checks movement that exceeds burst allowances. Silence and network jitter alone are never treated as proof.
 Elytra flight cheats|elytra fly, glide speed|Review|GlideSpeed|Reports sustained extreme horizontal glide speeds. Allows for recent boosts. Special flight plugins can also trigger this signal.
-Vehicle flight|boat fly, entity speed, mount fly|Review|BoatFlight|Reports the driver of an airborne boat that holds altitude or climbs for 30 ticks. Other mounts are outside this check.
+Vehicle flight|boat fly, entity speed, mount fly|Partial|BoatFlight|Applies downward velocity to an unsupported boat that holds altitude or climbs for 30 ticks. Repeats while the boat stays suspended. Other mounts are outside this check.
 Fast swim|dolphin, liquid speed|Review|SwimSpeed|Reports sustained extreme horizontal water speed. Skips Dolphin’s Grace, Speed and recent Riptide boosts.
 Anti-AFK|anti idle, anti kick|Outside|—|Occasional ordinary movements cannot reliably establish whether someone is away.
 [Building]

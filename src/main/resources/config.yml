@@ -22,7 +22,7 @@ movement:
   velocity-grace: 15
   # Preserve observed fall distance when the client resets it in mid-air.
   protect-falls: true
-  # Advisory checks for sustained glide, swim, airborne boat and container movement.
+  # Reviews glide, swim and container movement. Corrects sustained airborne boats in enforce mode.
   travel-review: true
 combat:
   enabled: true

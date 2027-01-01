@@ -2,9 +2,9 @@
 
 Server-side anti-cheat for Java and Bedrock crossplay on Paper. Kord checks actions as players perform them. Staff can inspect recent evidence and switch to monitoring before changing enforcement settings.
 
-[Website](https://getkord.co.uk) · [Download Kord 0.2.1](https://getkord.co.uk/downloads/Kord-0.2.1.jar) · [SHA-256](https://getkord.co.uk/downloads/Kord-0.2.1.jar.sha256) · [Default settings](src/main/resources/config.yml)
+[Website](https://getkord.co.uk) · [Download Kord 0.2.2](https://getkord.co.uk/downloads/Kord-0.2.2.jar) · [SHA-256](https://getkord.co.uk/downloads/Kord-0.2.2.jar.sha256) · [Default settings](src/main/resources/config.yml)
 
-**Early access.** Reports from 0.2.0 included false positives and players continuing to fly after alerts. The 0.2.1 changes have automated coverage on the Paper 1.21.11 and 26.3 APIs with MockBukkit. Field testing is still needed on a running server. A server cannot see every client modification. Treat flags as evidence for review.
+**Early access.** Reports from 0.2.0 included false positives and players continuing to fly after alerts. The 0.2.2 changes have automated coverage on the Paper 1.21.11 and 26.3 APIs with MockBukkit. Field testing is still needed on a running server. A server cannot see every client modification. Treat flags as evidence for review.
 
 ## Install
 
@@ -15,7 +15,7 @@ Server-side anti-cheat for Java and Bedrock crossplay on Paper. Kord checks acti
 
 Use standard Paper. Bedrock players connect through Geyser. Kord uses the main server thread for world access. Native Bedrock Dedicated Server and Folia are outside the supported architecture. See the [Paper runtime table](https://docs.papermc.io/paper/getting-started/).
 
-1. Start on a staging server. Stop it, remove any older Kord JAR, copy `Kord-0.2.1.jar` to `plugins/` and start the server.
+1. Start on a staging server. Stop it, remove any older Kord JAR, copy `Kord-0.2.2.jar` to `plugins/` and start the server.
 2. Run `/kord status` as an operator. The default mode is `enforce`. To observe traffic without intervention, set `mode: monitor` in `plugins/Kord/config.yml` and run `/kord reload`. To start in monitor mode immediately, put the edited [config](src/main/resources/config.yml) there before the first launch.
 3. Review the [staging checklist](docs/validation.md) with your normal movement plugins, proxy and gameplay rules. Retest after server upgrades.
 4. To remove Kord, stop the server, remove the JAR and start again. Kord leaves its config in place.
@@ -32,7 +32,7 @@ The [coverage catalogue](docs/coverage.md) and [searchable cheat index](https://
 
 | Area | Checks and responses |
 | --- | --- |
-| Movement | Horizontal travel budget, excessive step height, phase through solid cubes, mid-air ascent, hover, second jumps and water walking. Cancels excess moves or returns players to a checked ground position. Reports sustained unusual gliding, swimming and unsupported boat motion for review. |
+| Movement | Horizontal travel budget, excessive step height, phase through solid cubes, mid-air ascent, hover, second jumps and water walking. Cancels excess moves or returns players to a checked ground position. Reports unusual gliding and swimming. Applies downward velocity to persistently unsupported boats in enforce mode when movement.travel-review is enabled. |
 | Combat | Closest-point hitbox range with latency and weapon allowances, attacks behind the player, blocked sight lines, rapid target switching and attack bursts. Repeated corroborated PvP tracking can pause melee. Projectile bursts are limited. Regular swing timing and weak knockback responses are advisory signals. |
 | Freecam | Checks actions from the server-side eye position against reach and sampled lines of sight. Optional hiding for fully occluded players. |
 | Building | Placement and break rate limits, tool-aware mining time checks, remote block access, rapid bridging while facing away, inventory transfers, hand swaps, premature consumption and drop floods. Totem, ore and fishing patterns are advisory. |
@@ -52,7 +52,7 @@ Kord checks collisions under the player's feet, including during spawn grace and
 [Compare the example duels](https://getkord.co.uk/#pvp) or inspect the [detector](src/main/java/uk/co/getkord/PvpDetector.java). Kord compares the attacker’s eye direction with the other player’s head or hitbox centre. It samples player melee in groups of 12 distinct attack ticks. Very close targets, long gaps, high ping and stalled ticks can invalidate the evidence.
 
 - Accurate tracking over changing angles can raise an `AimLock` review. A `PvPBot` report additionally requires regular timing or repeated rapid target switches.
-- The first matching group raises a review. With default settings, two consecutive matching groups on Java or three on Bedrock cancel the triggering attack and pause player melee for 30 ticks. That is 1.5 seconds at 20 TPS. Players can still move, defend and interact.
+- A short burst of five near-centred switches of at least 85 degrees within three ticks per switch can trigger an earlier pause. Bedrock requires seven switches. For ordinary tracking, the first matching group raises a review. With default settings, two consecutive matching groups on Java or three on Bedrock cancel the triggering attack and pause player melee for 30 ticks. That is 1.5 seconds at 20 TPS. Players can still move, defend and interact.
 - Repeated clear violations such as back hits, extreme range and attacks on a third player in a tick can also trigger a pause. This separate rule requires six distinct attack ticks on Java or eight on Bedrock inside 50 ticks. Recent target motion can adjust player reach decisions by up to 0.4 blocks. Review the evidence before drawing conclusions about automation.
 - Inspect the latest counts, remaining pause and recent findings with `/kord inspect <player>`. Reproduce suspicious play under similar latency before moderating.
 - Use `combat.pvp-hold-ticks: 0` for reviews without pauses, or `combat.pvp-bots: false` to turn the tracking detector off. Other combat checks are independent. `mode: monitor` suppresses enforcement across the plugin.
@@ -61,7 +61,7 @@ Upgrading preserves your configuration. Missing settings use the packaged defaul
 
 ### Freecam and ore visibility
 
-The camera location stays on the client. Looking at an already received chunk without interacting can be invisible to the server. Kord tests the target centre and eight inset corners. Partial exposure can allow an action. Hits and clicks that appear legal to the server can still come from automation.
+The camera location stays on the client. Looking at an already received chunk without interacting can be invisible to the server. Kord tests the target centre, six face centres and eight inset corners, plus the direct view ray for blocks. Partial exposure can allow an action. Hits and clicks that appear legal to the server can still come from automation.
 
 Set `freecam.conceal-players: true` for opt-in player hiding. It uses Paper visibility APIs, changes the tab list and can conflict with teams, vanish systems or spectator tools. It skips nearby targets within 8 blocks, spectators and glowing players. The default outer radius is 48 blocks. After sustained occlusion, the subject is hidden until visible again. The feature restores visibility when the scanning budget would take over 10 ticks for a full pass, on reload and on shutdown. With the default 48 pairs per tick, it runs up to 22 players. Block and entity checks continue independently.
 
@@ -101,7 +101,7 @@ mvn -B -ntp -Ppaper26 surefire:test
 node site/prepare.mjs
 ```
 
-The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command regenerates the coverage list and PvP demo from the catalogue and compiled detector, creates a SHA-256 sidecar for `target/Kord-0.2.1.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) also builds the crossplay kit and exercises both bridges’ form APIs. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
+The third command reruns the already compiled classes against the Paper 26.3 test classpath. The final command regenerates the coverage list and PvP demo from the catalogue and compiled detector, creates a SHA-256 sidecar for `target/Kord-0.2.2.jar` and assembles the website downloads. The [CI workflow](.github/workflows/verify.yml) also builds the crossplay kit and exercises both bridges’ form APIs. Release binaries are attached to [GitHub Releases](https://github.com/vibecodrr/Kord/releases) separately.
 
 ## Website
 

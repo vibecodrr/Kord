@@ -248,7 +248,8 @@ final class Movement implements Listener {
             if (!(p.getVehicle() instanceof Boat boat) || boat.getStatus() != Boat.Status.IN_AIR
                     || !boat.hasGravity() || boat.isLeashed()) return;
             var occupants = boat.getPassengers();
-            if (occupants.isEmpty() || !occupants.getFirst().equals(p)) return;
+            if (occupants.isEmpty() || !occupants.getFirst().equals(p) || boat.isInWater()
+                    || boat.wouldCollideUsing(boat.getBoundingBox().expandDirectional(0, -.45, 0))) return;
             id = boat.getUniqueId();
             mode = TravelWatch.Mode.BOAT;
             point = boat.getLocation();
@@ -268,7 +269,12 @@ final class Movement implements Listener {
         switch (mode) {
             case GLIDE -> plugin.note(p, "GlideSpeed", "sustained extreme horizontal gliding speed", "review");
             case SWIM -> plugin.note(p, "SwimSpeed", "sustained extreme swim speed", "review");
-            case BOAT -> plugin.note(p, "BoatFlight", "boat airborne without falling for 30 ticks", "review");
+            case BOAT -> {
+                if (plugin.rules().enforce() && p.getVehicle() instanceof Boat boat) {
+                    boat.setVelocity(new Vector(0, Math.min(-.4, boat.getVelocity().getY()), 0));
+                    plugin.note(p, "BoatFlight", "unsupported boat", "downward velocity applied");
+                } else plugin.note(p, "BoatFlight", "unsupported boat", "observed");
+            }
             case CONTAINER -> plugin.note(p, "InventoryMove", "moving while repeatedly using storage", "review");
         }
     }
@@ -330,6 +336,17 @@ final class Movement implements Listener {
         }
         int hover = plugin.rules().hoverTicks() + (s.bedrock() ? plugin.rules().bedrock().hover() : 0);
         var fault = s.motion.observe(here.getY(), false, floor == Material.WATER, riseLimit(p), hover);
+        // A landing packet can be coalesced with the next jump. Confirm
+        // collision just below the turning point before calling it an air jump.
+        if (fault == Motion.Fault.AIR_JUMP && here.getY() - s.motion.lowPoint() < 1.4) {
+            Location near = here.clone();
+            near.setY(s.motion.lowPoint());
+            if (!p.collidesAt(near) && p.wouldCollideUsing(supportBox(body)
+                    .shift(0, near.getY() - here.getY(), 0).expandDirectional(0, -.22, 0))) {
+                s.motion.observe(near.getY(), true, false, 0, 0);
+                return;
+            }
+        }
         if (plugin.rules().protectFalls() && s.motion.descent() > 3.5 && p.getFallDistance() < .1f) {
             // Only restore the observed distance. Vanilla handles landing, gear and damage.
             if (s.bedrock() && !plugin.rules().bedrock().restoreFalls())

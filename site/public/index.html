@@ -41,7 +41,7 @@
       <div class="links" id="links">
         <a href="#protection">Cheat index</a><a href="#pvp">PvP demo</a><a href="#install">Install</a><a href="#crossplay">Crossplay</a><a href="#faq">FAQ</a>
       </div>
-      <a class="button small" href="/downloads/Kord-0.2.1.jar" download><svg><use href="#down"/></svg>Download</a>
+      <a class="button small" href="/downloads/Kord-0.2.2.jar" download><svg><use href="#down"/></svg>Download</a>
       <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span><span></span></button>
     </nav>
   </header>
@@ -49,11 +49,11 @@
     <div class="sky">
       <section class="wrap hero" aria-labelledby="intro">
         <div class="intro">
-          <a class="release" href="#install"><span>v0.2.1</span> Flight &amp; PvP fixes <svg><use href="#arrow"/></svg></a>
+          <a class="release" href="#install"><span>v0.2.2</span> Flight &amp; PvP fixes <svg><use href="#arrow"/></svg></a>
           <h1 id="intro">Fair play,<br><span>block by block.</span></h1>
           <p>Kord is a Minecraft anti-cheat for Paper. Catch PvP bots, block impossible moves and protect Java and Bedrock players on the same server.</p>
           <div class="controls">
-            <a class="button primary" href="/downloads/Kord-0.2.1.jar" download><svg><use href="#down"/></svg>Download Kord</a>
+            <a class="button primary" href="/downloads/Kord-0.2.2.jar" download><svg><use href="#down"/></svg>Download Kord</a>
             <a class="button" href="#protection"><svg><use href="#list"/></svg>Explore checks</a>
           </div>
           <div class="meta"><svg><use href="#cube"/></svg>Paper 1.21.11 &amp; 26.3<i></i><a href="#crossplay">Crossplay via Geyser ↗</a></div>
@@ -97,7 +97,7 @@
         <p>Compare a typical duel with precision tracking and a scripted attack pattern. Kord looks at aim, timing and target switches in groups of 12 attacks.</p>
         <ol class="legend-list">
           <li><h3>Check the pattern</h3><p>Accurate aim can earn a review. A PvP bot alert needs another signal, such as repeated timing.</p></li>
-          <li><h3>Wait for a repeat</h3><p>Two matching groups on Java or three on Bedrock pause melee for 30 ticks. A separate check covers repeated impossible attacks. No automatic ban.</p></li>
+          <li><h3>Wait for a repeat</h3><p>Two matching groups on Java or three on Bedrock pause melee for 30 ticks. Separate checks cover rapid wide target switches and repeated impossible attacks. No automatic ban.</p></li>
         </ol>
       </div>
       <div class="sim">
@@ -128,11 +128,11 @@
         <div class="eyebrow"><span class="marker"></span>Installation</div>
         <h2>Install Kord.</h2>
         <p>Use Paper 1.21.11 with Java 21 or Paper 26.3 with Java 25. Try this early release on a staging server first. Adding Bedrock players? Follow the <a class="accent" href="#crossplay">crossplay guide</a> below.</p>
-        <a class="button primary" download href="/downloads/Kord-0.2.1.jar"><svg><use href="#down"/></svg>Download v0.2.1</a>
-        <a class="digest" href="/downloads/Kord-0.2.1.jar.sha256" download>SHA-256 checksum</a>
+        <a class="button primary" download href="/downloads/Kord-0.2.2.jar"><svg><use href="#down"/></svg>Download v0.2.2</a>
+        <a class="digest" href="/downloads/Kord-0.2.2.jar.sha256" download>SHA-256 checksum</a>
       </div>
       <ol>
-        <li><h3>Drop in the plugin</h3><p>Stop your server. Remove any previous Kord JAR. Move <code>Kord-0.2.1.jar</code> into the <code>plugins</code> folder and start the server.</p></li>
+        <li><h3>Drop in the plugin</h3><p>Stop your server. Remove any previous Kord JAR. Move <code>Kord-0.2.2.jar</code> into the <code>plugins</code> folder and start the server.</p></li>
         <li><h3>Check the plugin status</h3><p>Run the command below in-game as an operator to check the mode and flag counts.</p>
           <button class="snippet" data-copy="/kord status" aria-label="Copy status command"><code>/kord status</code><svg><use href="#copy"/></svg></button>
         </li>
@@ -165,7 +165,7 @@
         <details><summary>Can Kord stop every cheat?</summary><p>No. Kord checks what the server can observe. Subtle automation and client-only changes can go undetected. Review alerts in context, especially on servers with custom movement mechanics.</p></details>
         <details><summary>How does anti-freecam work?</summary><p>Kord checks reach and line of sight from the player’s real position. Enable <code>freecam.conceal-players</code> to hide distant players behind solid walls on smaller servers. This can change the tab list. Kord cannot see a detached camera or erase world data already sent to the client.</p></details>
         <details><summary>Does Kord ban players?</summary><p>No. Enforcement can cancel actions, move players back, or temporarily reject excess logins. Use <code>/kord alerts</code> to toggle staff messages and <code>/kord inspect &lt;player&gt;</code> to review gameplay flags.</p></details>
-        <details><summary>What changed since 0.2.0?</summary><p>Kord confirms flight corrections, accounts for delayed movement and checks for repeated impossible player attacks. After upgrading, use <code>/kord inspect &lt;player&gt;</code> to see confirmed returns and bot signals. Existing settings are preserved.</p></details>
+        <details><summary>What changed since 0.2.0?</summary><p>Version 0.2.2 adds airborne boat corrections, extra visibility checks for narrow openings and faster detection of repeated snaps between opponents. Kord confirms flight corrections, accounts for delayed movement and checks for repeated impossible player attacks. After upgrading, use <code>/kord inspect &lt;player&gt;</code> to see confirmed returns and bot signals. Existing settings are preserved.</p></details>
         <details><summary>When does Kord ask players to verify?</summary><p>Fresh installs prompt from the sixth join overall or the third from one address in 10 seconds at normal tick speed. Older configs may still set the global threshold to 15. Players can click the named word or type <code>/kordverify &lt;word&gt;</code>. Staff can use <code>/kord verify &lt;player&gt;</code> to check an individual player. Set <code>bots.challenge-at</code> to <code>0</code> to disable automatic prompts.</p></details>
         <details><summary>What about shared networks and proxies?</summary><p>The bot guard limits logins by address and across the server. Check that your proxy forwards the correct addresses. Schools, events and shared networks may need a higher <code>bots.logins-per-address</code> limit.</p></details>
         <details><summary>Does Kord run on Bedrock Dedicated Server?</summary><p>Kord runs on Paper. Bedrock clients connect through Geyser. For a proxy network, install Floodgate on the Paper backend as well and follow the <a class="accent" href="https://geysermc.org/wiki/floodgate/setup/">Floodgate forwarding guide</a>.</p></details>

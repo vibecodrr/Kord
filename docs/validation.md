@@ -11,6 +11,10 @@ The suite uses deterministic motion traces, concurrent login tests, event handli
 - `PatternsTest` and `TravelWatchTest` exercise burst budgets, scaffold, totem and fishing signals, separated ore finds and travel samples across boost, vehicle and inventory transitions.
 - `BridgeCheck` loads the actual Geyser and Floodgate JARs separately. It simulates an account and a button response, exercising the API methods and real Cumulus form implementations. Network transport, login, translation and device rendering are outside this test.
 
+### Regression tests for 0.2.2
+
+The tests exercise persistent airborne boats and descent, delayed sprint steps, a visible block face and fast alternation between two targets. For staging, check a stationary beached boat, a flowing river and an ordinary drop. Confirm that a review in monitor mode never changes velocity.
+
 ### Regression tests for 0.2.1
 
 The earlier version could report a flight block before a return had succeeded. A plugin correction could itself start a fresh teleport grace period. The new tests assert the resulting position and repeat the attempt after a successful return. They also simulate a missing ground point, ignored velocity, several jumps where a landing falls between scheduled samples, low tick rate movement bursts and recent target motion. Combat tests cover repeated impossible hits across separate ticks, jittered tracking and clean duels. Join tests exercise the shared address prompt, expiry, a manual staff request and the monitor exemption.
@@ -37,4 +41,4 @@ Use a disposable copy of the server and representative players. Record Paper bui
 8. Compare moving-target duels against normal trackpad, mouse, touch and controller input. Inspect the player after each session. Confirm the plugin leaves accurate aim alone without corroboration. Check shield use, knockback near obstacles, bursty inventory input, bridging, long slides, rocket boosts, boat drops and Riptide with your gameplay plugins.
 9. If something goes wrong, set `mode: monitor` and run `/kord reload`. For a clean rollback, stop the server, remove the plugin JAR and restart.
 
-No production server, live multiplayer session or exhaustive cheat-client evaluation was used for the 0.2.1 prerelease.
+No production server, live multiplayer session or exhaustive cheat-client evaluation was used for the 0.2.2 prerelease.
